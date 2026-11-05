@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\PaymentGateway;
 use App\Contracts\SmsDriver;
+use App\Services\Payments\ManualPaymentGateway;
+use App\Services\Payments\StripePaymentGateway;
 use App\Services\Sms\ClickSendSmsDriver;
 use App\Services\Sms\LogSmsDriver;
 use App\Services\Sms\MessageMediaSmsDriver;
@@ -27,6 +30,13 @@ class AppServiceProvider extends ServiceProvider
                 'clicksend' => new ClickSendSmsDriver(),
                 'messagemedia' => new MessageMediaSmsDriver(),
                 default => new LogSmsDriver(),
+            };
+        });
+
+        $this->app->bind(PaymentGateway::class, function () {
+            return match (config('payments.driver', 'manual')) {
+                'stripe' => new StripePaymentGateway(),
+                default => new ManualPaymentGateway(),
             };
         });
     }

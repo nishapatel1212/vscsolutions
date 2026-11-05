@@ -1667,3 +1667,35 @@ table.dtr-inline.collapsed > tbody > tr > th.dtr-control::before {
 .reports-table td.actions-cell .btn-icon {
     margin-right: 4px;
 }
+
+
+/* =========================
+   PUBLIC "PAY ONLINE" PAGE
+========================= */
+
+.public-page-body {
+    background: var(--latin-navy-deep, #10131a);
+    min-height: 100vh;
+}
+
+.public-page-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.public-page-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.status-paid { background: #e8f8ee; color: #1a7f45; }
+.status-unpaid { background: #fff4e5; color: #b45309; }
+.status-partial { background: #e7f1ff; color: #2563eb; }
+.status-overdue { background: #fde8e8; color: #c0392b; }

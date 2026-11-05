@@ -94,7 +94,7 @@
 
         <small class="text-muted d-block mt-2">
             <i class="fas fa-info-circle"></i>
-            Template placeholders available: <code>@{{name}}</code>, <code>@{{job_date}}</code>, <code>@{{job_time}}</code>, <code>@{{quote_number}}</code>, <code>@{{invoice_number}}</code>, <code>@{{amount}}</code>, <code>@{{company_name}}</code>.
+            Template placeholders available: <code>@{{name}}</code>, <code>@{{job_date}}</code>, <code>@{{job_time}}</code>, <code>@{{quote_number}}</code>, <code>@{{invoice_number}}</code>, <code>@{{amount}}</code>, <code>@{{company_name}}</code>, <code>@{{payment_link}}</code> (invoice due reminders only — a link to the customer's online payment page).
         </small>
     </div>
 </div>

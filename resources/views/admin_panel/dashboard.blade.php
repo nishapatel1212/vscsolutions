@@ -62,6 +62,34 @@
     </div>
 
     <div class="col-lg-3 col-md-6">
+        <div class="dashboard-card p-3 mb-4">
+            <div class="d-flex align-items-center">
+                <div class="icon me-3">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                </div>
+                <div>
+                    <h3>${{ number_format($outstandingTotal, 2) }}</h3>
+                    <p>Outstanding</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="dashboard-card p-3 mb-4">
+            <div class="d-flex align-items-center">
+                <div class="icon me-3">
+                    <i class="fas fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3>${{ number_format($overdueTotal, 2) }}</h3>
+                    <p>Overdue</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
         <div class="dashboard-card company-id p-3 mb-4">
             <div class="d-flex align-items-center">
                 <div class="icon me-3">

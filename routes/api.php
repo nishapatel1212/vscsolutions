@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -21,3 +22,6 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Public endpoint for the website's contact form (latinelectrical.com.au).
 Route::middleware('throttle:10,1')->post('/leads', [LeadController::class, 'store']);
+
+// Stripe webhook — verifies its own signature (see StripeWebhookController), stateless like the rest of this file (no CSRF).
+Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle']);

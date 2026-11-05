@@ -10,7 +10,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\JobTypeKeywordController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PublicPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\QuotePriceItemController;
@@ -76,6 +78,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{id}/invoice', [QuoteController::class, 'showInvoice'])->name('quote.showInvoice');
 
         Route::post('/quotes/ai-draft', [QuoteController::class, 'aiDraft'])->name('quote.aiDraft');
+
+        Route::post('/{id}/payments', [PaymentController::class, 'store'])->name('quote.payments.store');
     });
 
     Route::post('/quotes/check-price', [QuoteController::class, 'checkPrice'])->name('quote.checkPrice')->middleware('permission:manage-quotes');
@@ -207,5 +211,8 @@ Route::middleware(['auth'])->group(function () {
     });
 
 });
+
+// Public "Pay online" page — signed link only, no login (see PublicPaymentController).
+Route::middleware(['signed'])->get('/pay/{invoice}', [PublicPaymentController::class, 'show'])->name('pay.show');
 
 require __DIR__ . '/auth.php';

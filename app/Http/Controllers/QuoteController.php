@@ -406,7 +406,7 @@ class QuoteController extends Controller
 
     public function show($id)
     {
-        $quote = Quote::with('items')
+        $quote = Quote::with(['items', 'payments'])
             ->findOrFail($id);
 
         return view(
@@ -548,7 +548,7 @@ class QuoteController extends Controller
 
     public function showInvoice($id)
     {
-        $quote = Quote::with('items')->findOrFail($id);
+        $quote = Quote::with(['items', 'payments'])->findOrFail($id);
 
         if ($quote->type !== 'invoice') {
             abort(404);

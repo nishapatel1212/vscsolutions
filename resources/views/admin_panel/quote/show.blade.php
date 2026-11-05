@@ -6,6 +6,9 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h1 class="mb-0 page-title" style="font-size: 22px;">
         {{ $quote->type === 'invoice' ? 'Invoice' : 'Quote' }} {{ $quote->quote_number }}
+        @if($quote->type === 'invoice')
+            <span class="status-badge status-{{ $quote->payment_status }}">{{ ucfirst($quote->payment_status) }}</span>
+        @endif
     </h1>
 
     <div class="d-flex flex-wrap gap-2">
@@ -191,5 +194,121 @@
 
     </div>
 
+    @if($quote->type === 'invoice')
+
+        @if(session('success'))
+            <div class="alert-soft alert-success mb-3">
+                <i class="fas fa-check-circle"></i>
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert-soft alert-danger mb-3">
+                <ul class="mb-0 ps-3">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div class="row mt-4">
+
+            <div class="col-md-6">
+                <div class="panel mb-4">
+                    <div class="panel-header">
+                        <h5><i class="fas fa-receipt me-2"></i> Payments</h5>
+                    </div>
+
+                    <div class="p-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Paid so far</span>
+                            <strong>${{ number_format($quote->amount_paid, 2) }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Balance remaining</span>
+                            <strong>${{ number_format($quote->balance_remaining, 2) }}</strong>
+                        </div>
+
+                        @if($quote->payments->isNotEmpty())
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Method</th>
+                                        <th>Reference</th>
+                                        <th class="text-end">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($quote->payments as $payment)
+                                        <tr>
+                                            <td>{{ $payment->paid_at->format('d/m/Y') }}</td>
+                                            <td>{{ ucfirst(str_replace('_', ' ', $payment->method)) }}</td>
+                                            <td>{{ $payment->reference ?? '—' }}</td>
+                                            <td class="text-end">${{ number_format($payment->amount, 2) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @else
+                            <p class="text-muted mb-0">No payments recorded yet.</p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="panel mb-4">
+                    <div class="panel-header">
+                        <h5><i class="fas fa-hand-holding-dollar me-2"></i> Record Payment</h5>
+                    </div>
+
+                    <div class="p-4">
+                        @if($quote->balance_remaining <= 0)
+                            <p class="text-muted mb-0">This invoice is fully paid.</p>
+                        @else
+                            <form action="{{ route('quote.payments.store', $quote->id) }}" method="POST">
+                                @csrf
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Amount <span class="text-danger">*</span></label>
+                                        <input type="number" step="0.01" min="0.01" max="{{ $quote->balance_remaining }}" name="amount" class="form-control" value="{{ old('amount', $quote->balance_remaining) }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Method <span class="text-danger">*</span></label>
+                                        <select name="method" class="form-control" required>
+                                            <option value="cash" {{ old('method') == 'cash' ? 'selected' : '' }}>Cash</option>
+                                            <option value="bank_transfer" {{ old('method') == 'bank_transfer' ? 'selected' : '' }}>Bank Transfer</option>
+                                            <option value="card" {{ old('method') == 'card' ? 'selected' : '' }}>Card</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Date <span class="text-danger">*</span></label>
+                                        <input type="date" name="paid_at" class="form-control" value="{{ old('paid_at', now()->format('Y-m-d')) }}" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Reference</label>
+                                        <input type="text" name="reference" class="form-control" value="{{ old('reference') }}" placeholder="Receipt / transfer ref">
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label">Notes</label>
+                                        <textarea name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-gold mt-3">
+                                    <i class="fas fa-save"></i> Record Payment
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    @endif
 
 @endsection

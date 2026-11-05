@@ -341,6 +341,10 @@
                     Account: {{ company('bank_account_number') }}
                 </div>
                 <div class="payment-reference">{{ company('payment_reference_note') }}</div>
+
+                @if($quote->type === 'invoice')
+                    <div class="payment-reference">Pay online: {{ app(\App\Services\Notifications\AutomationRuleEngine::class)->paymentLink($quote) }}</div>
+                @endif
             </td>
 
             @if(!empty($quote->notes))

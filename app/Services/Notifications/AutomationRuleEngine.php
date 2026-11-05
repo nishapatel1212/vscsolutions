@@ -11,6 +11,7 @@ use App\Models\ServiceJob;
 use App\Models\SmsSend;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Finds records due for an AutomationRule, renders the linked template, and
@@ -160,11 +161,17 @@ class AutomationRuleEngine
                     '{{name}}' => $invoice->customer_name,
                     '{{invoice_number}}' => $invoice->quote_number,
                     '{{amount}}' => number_format((float) $invoice->total, 2),
+                    '{{payment_link}}' => $this->paymentLink($invoice),
                 ],
             ];
         }
 
         return $due;
+    }
+
+    public function paymentLink(Quote $invoice): string
+    {
+        return URL::temporarySignedRoute('pay.show', now()->addDays(30), ['invoice' => $invoice->id]);
     }
 
     public function alreadySent(AutomationRule $rule, $record): bool

@@ -28,13 +28,35 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        $unsettledInvoices = Quote::with('payments')
+            ->where('type', 'invoice')
+            ->where('status', '!=', 'paid')
+            ->get();
+
+        $outstandingTotal = 0;
+        $overdueTotal = 0;
+
+        foreach ($unsettledInvoices as $invoice) {
+            if ($invoice->balance_remaining <= 0) {
+                continue;
+            }
+
+            $outstandingTotal += $invoice->balance_remaining;
+
+            if ($invoice->payment_status === 'overdue') {
+                $overdueTotal += $invoice->balance_remaining;
+            }
+        }
+
         return view(
             'admin_panel.dashboard',
             compact(
                 'totalQuotes',
                 'monthlyQuotes',
                 'totalQuoteValue',
-                'recentQuotes'
+                'recentQuotes',
+                'outstandingTotal',
+                'overdueTotal'
             )
         );
     }

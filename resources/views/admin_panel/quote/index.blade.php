@@ -47,7 +47,7 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse($quotes as $index => $quote)
+                @foreach($quotes as $index => $quote)
                     <tr>
                         <td>{{ $index + 1 }}</td>
 
@@ -91,6 +91,7 @@
                             @if($quote->type === 'invoice')
                                 {{-- This row IS an invoice already — no invoice-creation controls --}}
                             @elseif($quote->invoiceCopy)
+                                <span class="status-badge status-{{ $quote->invoiceCopy->payment_status }}">{{ ucfirst($quote->invoiceCopy->payment_status) }}</span>
                                 <a href="{{ route('quote.showInvoice', $quote->invoiceCopy->id) }}" class="btn-icon btn-icon-view-invoice" title="View Invoice">
                                     <i class="fas fa-file-invoice"></i>
                                 </a>
@@ -101,16 +102,7 @@
                             @endif
                         </td>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="7">
-                            <div class="empty-state">
-                                <i class="fas fa-file-invoice"></i>
-                                No quotes yet — create your first one to get started.
-                            </div>
-                        </td>
-                    </tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
@@ -126,7 +118,8 @@ $(document).ready(function () {
         order: [[0, 'desc']],
         language: {
             search: '',
-            searchPlaceholder: 'Search quotes...'
+            searchPlaceholder: 'Search quotes...',
+            emptyTable: 'No quotes yet — create your first one to get started.'
         }
     });
 });
