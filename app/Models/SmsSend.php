@@ -14,6 +14,9 @@ class SmsSend extends Model
         'message',
         'status',
         'error',
+        'related_type',
+        'related_id',
+        'automation_rule_id',
     ];
 
     public function template()
@@ -29,5 +32,15 @@ class SmsSend extends Model
     public function sender()
     {
         return $this->belongsTo(User::class, 'sent_by');
+    }
+
+    public function related()
+    {
+        return $this->morphTo();
+    }
+
+    public function automationRule()
+    {
+        return $this->belongsTo(AutomationRule::class);
     }
 }

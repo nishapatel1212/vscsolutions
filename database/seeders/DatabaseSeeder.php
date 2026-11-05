@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             QuotePriceItemSeeder::class,
             EmailTemplateSeeder::class,
             SmsTemplateSeeder::class,
+            AutomationRuleSeeder::class,
         ]);
     }
 }

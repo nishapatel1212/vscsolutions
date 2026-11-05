@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AutomationRuleController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CompanyProfileController;
@@ -186,6 +187,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/price-list', [QuotePriceItemController::class, 'store'])->name('settings.price-list.store');
         Route::put('/price-list/{id}', [QuotePriceItemController::class, 'update'])->name('settings.price-list.update');
         Route::delete('/price-list/{id}', [QuotePriceItemController::class, 'destroy'])->name('settings.price-list.destroy');
+
+        Route::get('/automation-rules', [AutomationRuleController::class, 'index'])->name('settings.automation-rules.index');
+        Route::get('/automation-rules/create', [AutomationRuleController::class, 'create'])->name('settings.automation-rules.create');
+        Route::post('/automation-rules', [AutomationRuleController::class, 'store'])->name('settings.automation-rules.store');
+        Route::get('/automation-rules/{id}/edit', [AutomationRuleController::class, 'edit'])->name('settings.automation-rules.edit');
+        Route::put('/automation-rules/{id}', [AutomationRuleController::class, 'update'])->name('settings.automation-rules.update');
+        Route::delete('/automation-rules/{id}', [AutomationRuleController::class, 'destroy'])->name('settings.automation-rules.destroy');
+        Route::post('/automation-rules/{id}/toggle', [AutomationRuleController::class, 'toggle'])->name('settings.automation-rules.toggle');
     });
 
     Route::prefix('permissions')->middleware('permission:manage-roles')->group(function () {

@@ -176,6 +176,10 @@ class QuoteController extends Controller
 
                 'notes' => $request->notes,
 
+                'status' => 'sent',
+
+                'sent_at' => now(),
+
             ]);
 
 
@@ -454,6 +458,8 @@ class QuoteController extends Controller
             'tax' => $original->tax,
             'total' => $original->total,
             'notes' => $original->notes,
+            'status' => 'unpaid',
+            'due_date' => now()->addDays(14),
         ]);
 
         foreach ($original->items as $item) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AutomationRule;
 use App\Models\CompanySetting;
 use App\Models\JobTypeKeyword;
 use App\Models\QuotePriceItem;
@@ -12,8 +13,9 @@ class SettingsController extends Controller
     {
         $keywordCount = JobTypeKeyword::count();
         $priceItemCount = QuotePriceItem::count();
+        $automationRuleCount = AutomationRule::count();
         $company = CompanySetting::current();
 
-        return view('admin_panel.settings.index', compact('keywordCount', 'priceItemCount', 'company'));
+        return view('admin_panel.settings.index', compact('keywordCount', 'priceItemCount', 'automationRuleCount', 'company'));
     }
 }

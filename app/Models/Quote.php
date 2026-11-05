@@ -22,7 +22,10 @@ class Quote extends Model
         'total',
         'notes',
         'type',
-        'source_quote_id'
+        'source_quote_id',
+        'status',
+        'sent_at',
+        'due_date',
     ];
 
     protected $casts = [
@@ -30,6 +33,8 @@ class Quote extends Model
         'subtotal' => 'decimal:2',
         'tax' => 'decimal:2',
         'total' => 'decimal:2',
+        'sent_at' => 'datetime',
+        'due_date' => 'date',
     ];
 
     public function items()

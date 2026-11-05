@@ -13,6 +13,9 @@ class EmailSend extends Model
         'email',
         'status',
         'error',
+        'related_type',
+        'related_id',
+        'automation_rule_id',
     ];
 
     public function template()
@@ -28,5 +31,15 @@ class EmailSend extends Model
     public function sender()
     {
         return $this->belongsTo(User::class, 'sent_by');
+    }
+
+    public function related()
+    {
+        return $this->morphTo();
+    }
+
+    public function automationRule()
+    {
+        return $this->belongsTo(AutomationRule::class);
     }
 }
