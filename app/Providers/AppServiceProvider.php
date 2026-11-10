@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\PaymentGateway;
 use App\Contracts\SmsDriver;
+use App\Mail\Transport\HostingerMailTransport;
 use App\Services\Payments\ManualPaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
 use App\Services\Sms\ClickSendSmsDriver;
@@ -13,6 +14,7 @@ use App\Services\Sms\TwilioSmsDriver;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -52,5 +54,12 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
+
+        Mail::extend('hostinger', function () {
+            return new HostingerMailTransport(
+                config('mail.mailers.hostinger.token'),
+                config('mail.mailers.hostinger.mailbox_resource_id'),
+            );
+        });
     }
 }

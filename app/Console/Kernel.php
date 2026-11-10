@@ -14,7 +14,11 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
 
+        $schedule->command('schedule:heartbeat')->everyMinute();
         $schedule->command('notifications:send-due')->everyFifteenMinutes();
+
+        $schedule->command('backup:run --only-db')->dailyAt('02:00');
+        $schedule->command('backup:clean')->dailyAt('02:30');
     }
 
     /**

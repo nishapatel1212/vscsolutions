@@ -3,13 +3,18 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class MarketingEmail extends Mailable implements ShouldQueue
+/**
+ * Not ShouldQueue — callers wrap this in App\Jobs\SendQueuedEmailJob for
+ * queueing instead (gives us a single place to update email_sends' status
+ * after the real send, and avoids this Mailable re-queueing itself forever
+ * if sent via Mail::send() from inside an already-queued job).
+ */
+class MarketingEmail extends Mailable
 {
     use Queueable, SerializesModels;
 

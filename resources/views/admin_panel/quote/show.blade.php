@@ -8,6 +8,8 @@
         {{ $quote->type === 'invoice' ? 'Invoice' : 'Quote' }} {{ $quote->quote_number }}
         @if($quote->type === 'invoice')
             <span class="status-badge status-{{ $quote->payment_status }}">{{ ucfirst($quote->payment_status) }}</span>
+        @else
+            <span class="status-badge status-{{ $quote->display_status }}">{{ ucfirst($quote->display_status) }}</span>
         @endif
     </h1>
 
@@ -31,6 +33,39 @@
         @endif
     </div>
 </div>
+
+@if($quote->type !== 'invoice')
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        @if($quote->status === 'draft')
+            <form action="{{ route('quote.send', $quote->id) }}" method="POST" class="d-inline">
+                @csrf
+                <label class="d-inline-flex align-items-center gap-1 me-2" style="font-size:13px;">
+                    <input type="checkbox" name="send_sms" value="1"> Also SMS
+                </label>
+                <button type="submit" class="btn btn-gold btn-sm">
+                    <i class="fas fa-paper-plane"></i> Send to Customer
+                </button>
+            </form>
+        @elseif($quote->status === 'sent')
+            <form action="{{ route('quote.accept', $quote->id) }}" method="POST" class="d-inline" data-confirm="Mark this quote as accepted?">
+                @csrf
+                <button type="submit" class="btn btn-sm" style="background:#e8f8ee; color:#1a7f45; border:1px solid #1a7f45;">
+                    <i class="fas fa-check"></i> Mark Accepted
+                </button>
+            </form>
+            <form action="{{ route('quote.decline', $quote->id) }}" method="POST" class="d-inline" data-confirm="Mark this quote as declined?">
+                @csrf
+                <button type="submit" class="btn btn-sm" style="background:#fde8e8; color:#c0392b; border:1px solid #c0392b;">
+                    <i class="fas fa-times"></i> Mark Declined
+                </button>
+            </form>
+        @elseif($quote->status === 'accepted' && $quote->accepted_at)
+            <span class="text-muted" style="font-size:13px;">Accepted {{ $quote->accepted_at->format('d/m/Y g:ia') }}@if($quote->acceptedBy) by {{ $quote->acceptedBy->name }}@endif</span>
+        @elseif($quote->status === 'declined' && $quote->declined_at)
+            <span class="text-muted" style="font-size:13px;">Declined {{ $quote->declined_at->format('d/m/Y g:ia') }}@if($quote->declinedBy) by {{ $quote->declinedBy->name }}@endif</span>
+        @endif
+    </div>
+@endif
 @endsection
 
 @section('content')
@@ -269,6 +304,14 @@
                         @if($quote->balance_remaining <= 0)
                             <p class="text-muted mb-0">This invoice is fully paid.</p>
                         @else
+                            @if(!empty($quote->customer_email))
+                                <form action="{{ route('quote.payments.resendLink', $quote->id) }}" method="POST" class="mb-3">
+                                    @csrf
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                                        <i class="fas fa-link"></i> Resend Payment Link
+                                    </button>
+                                </form>
+                            @endif
                             <form action="{{ route('quote.payments.store', $quote->id) }}" method="POST">
                                 @csrf
                                 <div class="row g-3">

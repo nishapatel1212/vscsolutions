@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendQueuedEmailJob;
+use App\Mail\MarketingEmail;
 use App\Models\Payment;
 use App\Models\Quote;
+use App\Services\Notifications\AutomationRuleEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -49,5 +52,37 @@ class PaymentController extends Controller
 
         return redirect()->route('quote.showInvoice', $invoice->id)
             ->with('success', 'Payment of $' . number_format($request->amount, 2) . ' recorded.');
+    }
+
+    /**
+     * Re-send a fresh "Pay online" link for an invoice, e.g. after the
+     * original one expired. Reuses AutomationRuleEngine::paymentLink() for
+     * the signed URL itself and the existing MarketingEmail shell to send
+     * it — no separate template system needed for a one-off resend.
+     */
+    public function resendLink($id, AutomationRuleEngine $engine)
+    {
+        $invoice = Quote::findOrFail($id);
+
+        if ($invoice->type !== 'invoice') {
+            abort(404);
+        }
+
+        if (empty($invoice->customer_email)) {
+            return back()->with('error', 'This invoice has no customer email to send to.');
+        }
+
+        $link = $engine->paymentLink($invoice);
+
+        $bodyHtml = '<p>Hi ' . e($invoice->customer_name) . ',</p>'
+            . '<p>Here is a fresh link to pay invoice <strong>' . e($invoice->quote_number) . '</strong>:</p>'
+            . '<p><a href="' . e($link) . '">Pay invoice ' . e($invoice->quote_number) . '</a></p>';
+
+        SendQueuedEmailJob::dispatch(
+            new MarketingEmail('Payment link for invoice ' . $invoice->quote_number, $bodyHtml),
+            $invoice->customer_email,
+        );
+
+        return back()->with('success', 'Payment link resent to ' . $invoice->customer_email . '.');
     }
 }

@@ -38,6 +38,28 @@
                 @endif
             </div>
         </div>
+
+        <div class="panel mb-4">
+            <div class="panel-header">
+                <h5><i class="fas fa-user-lock me-2"></i> Portal Access</h5>
+            </div>
+            <div class="p-4">
+                <p>
+                    <span class="status-badge status-{{ $customer->portal_status }}">{{ ucfirst($customer->portal_status) }}</span>
+                </p>
+                @if($customer->portal_status !== 'active')
+                    <form method="POST" action="{{ route('customer.invite', $customer->id) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" @disabled(!$customer->email)>
+                            <i class="fas fa-paper-plane"></i> {{ $customer->portal_status === 'invited' ? 'Resend Invite' : 'Invite to Portal' }}
+                        </button>
+                    </form>
+                    @if(!$customer->email)
+                        <p class="text-muted small mb-0 mt-1">Add an email address first.</p>
+                    @endif
+                @endif
+            </div>
+        </div>
     </div>
 
     <div class="col-md-8">

@@ -120,6 +120,18 @@
                     <input type="text" name="payment_reference_note" class="form-control" value="{{ old('payment_reference_note', $company->payment_reference_note) }}" placeholder="USE QUOTE NUMBER AS A REFERENCE.">
                 </div>
             </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-4">
+                    <label class="form-label">Default Payment Terms (days)</label>
+                    <input type="number" min="0" max="365" name="default_payment_terms_days" class="form-control" value="{{ old('default_payment_terms_days', $company->default_payment_terms_days ?? 14) }}">
+                    <small class="text-muted">How many days after creation a new invoice's due date defaults to.</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Quote Valid For (days)</label>
+                    <input type="number" min="1" max="365" name="quote_valid_days" class="form-control" value="{{ old('quote_valid_days', $company->quote_valid_days ?? 30) }}">
+                    <small class="text-muted">A sent quote shows as "expired" after this many days without an accept/decline.</small>
+                </div>
+            </div>
         </div>
     </div>
 

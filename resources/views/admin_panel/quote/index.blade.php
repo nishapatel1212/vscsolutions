@@ -51,7 +51,10 @@
                     <tr>
                         <td>{{ $index + 1 }}</td>
 
-                        <td><span class="quote-number">{{ $quote->quote_number }}</span></td>
+                        <td>
+                            <span class="quote-number">{{ $quote->quote_number }}</span>
+                            <span class="status-badge status-{{ $quote->display_status }}">{{ ucfirst($quote->display_status) }}</span>
+                        </td>
 
                         <td>
                             @if($quote->quote_date)

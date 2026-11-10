@@ -35,7 +35,13 @@ trait Auditable
     protected function writeAuditLog(string $action, ?array $old, ?array $new): void
     {
         AuditLog::create([
-            'user_id' => Auth::id(),
+            // Explicitly the `web` (staff) guard, never Auth::id() — under
+            // `auth:customer` middleware Laravel's shouldUse() flips the
+            // *default* guard to `customer` for the rest of the request, so
+            // Auth::id() would return a customers.id here, violating this
+            // column's FK to `users`. A portal-only write correctly logs
+            // user_id=null either way (no staff actor performed it).
+            'user_id' => Auth::guard('web')->id(),
             'action' => $action,
             'auditable_type' => static::class,
             'auditable_id' => $this->getKey(),

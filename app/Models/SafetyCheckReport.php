@@ -12,12 +12,18 @@ class SafetyCheckReport extends Model
 
     protected $fillable = [
         'client_name',
+        'customer_id',
         'address',
         'report_date',
         'previous_safety_date',
         'details',
         'safety_check_status'
     ];
+
+    public function customer()
+    {
+        return $this->belongsTo(Customer::class);
+    }
 
     public function faults()
     {

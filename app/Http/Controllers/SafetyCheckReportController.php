@@ -73,6 +73,7 @@ class SafetyCheckReportController extends Controller
         $request->validate([
             'client_name' => 'required|string|max:255',
             'address' => 'required|string|max:255',
+            'customer_id' => 'nullable|exists:customers,id',
             'report_date' => 'required|date',
             'details' => 'nullable|string',
             'safety_check_status' => 'required|string|max:255',
@@ -91,6 +92,7 @@ class SafetyCheckReportController extends Controller
         $report = SafetyCheckReport::create([
             'address' => $request->address,
             'client_name' => $request->client_name,
+            'customer_id' => $request->customer_id,
             'report_date' => $request->report_date,
             'previous_safety_date' => $request->previous_safety_date,
             'details' => $request->details,
@@ -166,6 +168,7 @@ class SafetyCheckReportController extends Controller
         $request->validate([
             'address' => 'required|string|max:255',
             'client_name' => 'required|string|max:255',
+            'customer_id' => 'nullable|exists:customers,id',
             'report_date' => 'required|date',
             'details' => 'nullable|string',
             'safety_check_status' => 'required|string|max:255',
@@ -191,6 +194,7 @@ class SafetyCheckReportController extends Controller
         $report->update([
             'address' => $request->address,
             'client_name' => $request->client_name,
+            'customer_id' => $request->customer_id,
             'report_date' => $request->report_date,
             'previous_safety_date' => $request->previous_safety_date,
             'details' => $request->details,

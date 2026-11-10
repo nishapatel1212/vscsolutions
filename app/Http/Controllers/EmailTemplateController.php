@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendQueuedEmailJob;
 use App\Mail\MarketingEmail;
 use App\Models\Customer;
 use App\Models\EmailSend;
 use App\Models\EmailTemplate;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class EmailTemplateController extends Controller
 {
@@ -87,8 +87,7 @@ class EmailTemplateController extends Controller
             ->where('email', '!=', '')
             ->get();
 
-        $sent = 0;
-        $failed = 0;
+        $queued = 0;
 
         foreach ($customers as $customer) {
             $body = str_replace(
@@ -97,38 +96,24 @@ class EmailTemplateController extends Controller
                 $template->body
             );
 
-            try {
-                Mail::to($customer->email)->send(new MarketingEmail($template->subject, $body));
+            $emailSend = EmailSend::create([
+                'email_template_id' => $template->id,
+                'customer_id' => $customer->id,
+                'sent_by' => auth()->id(),
+                'email' => $customer->email,
+                'status' => 'queued',
+            ]);
 
-                EmailSend::create([
-                    'email_template_id' => $template->id,
-                    'customer_id' => $customer->id,
-                    'sent_by' => auth()->id(),
-                    'email' => $customer->email,
-                    'status' => 'sent',
-                ]);
+            SendQueuedEmailJob::dispatch(
+                new MarketingEmail($template->subject, $body),
+                $customer->email,
+                $emailSend->id,
+            );
 
-                $sent++;
-            } catch (\Throwable $e) {
-                EmailSend::create([
-                    'email_template_id' => $template->id,
-                    'customer_id' => $customer->id,
-                    'sent_by' => auth()->id(),
-                    'email' => $customer->email,
-                    'status' => 'failed',
-                    'error' => $e->getMessage(),
-                ]);
-
-                $failed++;
-            }
+            $queued++;
         }
 
-        $message = "Sent to {$sent} customer(s).";
-        if ($failed > 0) {
-            $message .= " {$failed} failed — check the send log.";
-        }
-
-        return redirect()->route('email-templates.index')->with('success', $message);
+        return redirect()->route('email-templates.index')->with('success', "Queued to {$queued} customer(s) — check the send log for delivery status.");
     }
 
     public function sendLog($id)

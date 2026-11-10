@@ -78,6 +78,140 @@ one-command "update all clients at once" yet; for 4 clients this is still
 manageable by hand, but if the client count grows, scripting this
 redeploy-and-migrate step across folders would be worth doing.
 
+## Go-live checklist
+
+Run through this before pointing a client's domain at a production
+deployment for real. Items marked "already enforced in code" need no action
+beyond confirming `.env` is set correctly; the rest are server/process setup.
+
+**Environment**
+- [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false` — check on the **System
+  Health** page (Settings > System Health, super-admin only) after deploy;
+  it shows a red banner if `APP_DEBUG=true` outside `local`/`testing`.
+- [ ] `APP_URL` is the real `https://` domain. HTTPS is force-scheme'd
+  automatically in `production` env (`AppServiceProvider::boot()` —
+  already enforced in code, no `.env` setting needed beyond `APP_ENV`).
+- [ ] Session cookies are `secure` + `http_only` + `same_site=lax` by
+  default in production (`config/session.php` — already enforced in code).
+- [ ] `ADMIN_PASSWORD` is a real, unique password (not left at a seed
+  default) — `company:setup`/`UserSeeder` refuse to run with anything
+  under 12 characters, but a 12-char password can still be weak; set a
+  strong one.
+- [ ] Staff self-registration (`/register`) is permanently disabled —
+  staff accounts are only ever created via Users by a super-admin
+  (already enforced in code, `routes/auth.php`). This does not affect
+  customer self-registration at `/portal/register`, which is intentional.
+
+**Queue worker** — manual/bulk/automated email+SMS sends, portal invites,
+email verification, and password resets all go through the database queue
+(`QUEUE_CONNECTION=database` in `.env.example`/`.env`) rather than sending
+inline on the request. **Nothing will actually send until a queue worker is
+running continuously** — a backlog just silently grows in the `jobs` table
+otherwise (visible on the System Health page).
+- [ ] Run `php artisan migrate` on first deploy so the `jobs`/`failed_jobs`
+  tables exist (already part of the standard migration set).
+- [ ] Keep a worker running under Supervisor (preferred — auto-restarts on
+  crash) or, on shared hosting without Supervisor access, a cron fallback.
+
+  **Supervisor** (`/etc/supervisor/conf.d/latin-electrical-worker.conf`,
+  adjust the path/user for this client's deployment):
+  ```ini
+  [program:latin-electrical-worker]
+  process_name=%(program_name)s_%(process_num)02d
+  command=php /var/www/latin-electrical/artisan queue:work database --sleep=3 --tries=3 --max-time=3600
+  autostart=true
+  autorestart=true
+  stopasgroup=true
+  killasgroup=true
+  user=www-data
+  numprocs=1
+  redirect_stderr=true
+  stdout_logfile=/var/www/latin-electrical/storage/logs/worker.log
+  stopwaitsecs=3600
+  ```
+  Then: `supervisorctl reread && supervisorctl update && supervisorctl start latin-electrical-worker:*`
+
+  **Cron fallback** (shared hosting with no Supervisor/long-running
+  process support): run `queue:work --stop-when-empty` every minute
+  instead of a persistent worker — slower (up to ~1 min delay per job) but
+  needs nothing beyond the cron access every host gives you:
+  ```
+  * * * * * cd /path/to/this/client && php artisan queue:work database --stop-when-empty --tries=3 >> /dev/null 2>&1
+  ```
+- [ ] Failed sends retry 3× with backoff (1min / 5min / 15min —
+  `App\Jobs\SendSmsJob`, `App\Jobs\SendQueuedEmailJob`) then land in
+  `failed_jobs` and the corresponding `sms_sends`/`email_sends` row is
+  marked `status = 'failed'` with the error — check the System Health page
+  or `php artisan queue:failed` periodically, don't assume silence means
+  success.
+
+**Scheduler** — `notifications:send-due`, the daily backup, and the health
+heartbeat all run off Laravel's scheduler, which needs exactly one cron
+entry (same one line regardless of how many `$schedule->command(...)`
+calls exist in `app/Console/Kernel.php`):
+```
+* * * * * cd /path/to/this/client && php artisan schedule:run >> /dev/null 2>&1
+```
+- [ ] Confirm it's actually running post-deploy via the System Health
+  page's "Scheduler" card — it goes stale (red) if no heartbeat has been
+  recorded in the last 10 minutes, which means cron isn't calling
+  `schedule:run` at all, not just that nothing was due.
+
+**Backups** — `spatie/laravel-backup` (`config/backup.php`), scheduled via
+the same cron line above:
+- Daily DB-only backup at 2:00am (`backup:run --only-db`), cleanup at
+  2:30am. Retention: every backup kept 7 days, then thinned to one/week
+  for 4 more weeks, then deleted (`keep_all_backups_for_days` /
+  `keep_weekly_backups_for_weeks` in `config/backup.php`).
+- Stored on the `local` filesystem disk (`storage/app/Laravel-backups/`
+  by default) — **outside `public/`**, so it's never web-accessible.
+  Verify this is true for every client's hosting setup; if a host ever
+  symlinks or serves `storage/` publicly, that's a server misconfiguration
+  to fix, not something this app can prevent.
+- [ ] On backup/cleanup *failure*, a mail notification goes to
+  `TECHNICAL_ADMIN_EMAIL` (`.env`, falls back to `ADMIN_EMAIL` if unset) —
+  set `TECHNICAL_ADMIN_EMAIL` if the admin inbox shouldn't be the one
+  getting ops alerts. Success/healthy notifications are intentionally
+  silent (check the System Health page instead of expecting a daily email).
+- [ ] **Restore procedure** (manual — `spatie/laravel-backup` creates
+  backups, it does not restore them):
+  1. List available backups: `php artisan backup:list`
+  2. Download/locate the zip from the `local` disk's backup folder on the
+     server (`storage/app/Laravel-backups/<app-name>/`), or copy it off
+     the server first if restoring onto a different machine.
+  3. Unzip it — inside is a `db-dumps/` folder containing a `.sql` (or
+     `.sql.gz` if `database_dump_compressor` is ever turned on) dump:
+     ```
+     unzip 2026-11-06-02-00-00.zip -d restore/
+     ```
+  4. Restore into the target database (**double-check `DB_DATABASE` in
+     `.env` first** — this overwrites whatever's currently in that
+     database):
+     ```
+     mysql -u <DB_USERNAME> -p <DB_DATABASE> < restore/db-dumps/mysql-<connection>.sql
+     ```
+  5. Run `php artisan migrate --force` afterward in case the backup
+     predates a since-added migration.
+
+**SMS / Payments** — both ship with a safe no-op default and need explicit
+opt-in per client (see `project-overview.md` items 12 and 14 for the full
+driver-interface explanation):
+- [ ] SMS: set `SMS_DRIVER` (twilio/clicksend/messagemedia) plus matching
+  credentials in `.env` if this client wants real SMS sending — defaults
+  to `log` (writes to the Laravel log only, nothing sent).
+- [ ] Payments: set `PAYMENTS_DRIVER=stripe` plus `STRIPE_KEY` /
+  `STRIPE_SECRET` / `STRIPE_WEBHOOK_SECRET` if this client wants online
+  card payments — defaults to `manual` (shows bank details only, no
+  online checkout).
+- [ ] Mail: `MAIL_MAILER=smtp` with real credentials, or `MAIL_MAILER=hostinger`
+  with `HOSTINGER_MAIL_API_TOKEN` as an HTTPS-based fallback if the
+  hosting network blocks outbound SMTP (see `project-overview.md` item 14).
+
+**Sanity check after everything above is in place**: visit Settings >
+System Health as a super-admin and confirm the scheduler isn't stale, the
+queue has no backlog and no failures, a backup has run, and the driver/env
+values shown match what you expect for this client.
+
 ## Why this architecture, not a single shared multi-tenant app
 
 A single running app serving all clients (one deployment, tenant switched

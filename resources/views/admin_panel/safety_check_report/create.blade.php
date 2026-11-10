@@ -61,6 +61,17 @@
                     <input type="text" name="address" class="form-control @error('address') is-invalid @enderror" value="{{ $data->address ?? old('address') }}">
                     @error('address') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Linked Customer <span class="text-muted">(for portal access)</span></label>
+                    <select name="customer_id" class="form-control @error('customer_id') is-invalid @enderror">
+                        <option value="">— None —</option>
+                        @foreach(\App\Models\Customer::orderBy('name')->get() as $c)
+                            <option value="{{ $c->id }}" @selected(old('customer_id', $data->customer_id ?? null) == $c->id)>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('customer_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
             </div>
 
             <div class="row g-3 mt-1">

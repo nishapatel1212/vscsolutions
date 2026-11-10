@@ -26,11 +26,10 @@ class SendDueNotifications extends Command
     public function handle(AutomationRuleEngine $engine): int
     {
         $dryRun = $this->option('dry-run');
+        $withinQuietHours = $engine->isWithinQuietHours();
 
-        if (!$engine->isWithinQuietHours()) {
-            $this->info('Outside quiet hours (8am-8pm Australia/Melbourne) — nothing will be sent this run.');
-
-            return self::SUCCESS;
+        if (!$withinQuietHours) {
+            $this->info('Outside quiet hours (8am-8pm Australia/Melbourne) — quote/invoice reminders held; job reminders still checked (they clamp their own send time, see AutomationRuleEngine).');
         }
 
         $rules = AutomationRule::where('enabled', true)->get();
@@ -44,6 +43,16 @@ class SendDueNotifications extends Command
         $sentCount = 0;
 
         foreach ($rules as $rule) {
+            // quote_followup/invoice_due have no time-of-day sensitivity of
+            // their own, so they simply wait for the next in-hours run.
+            // job_reminder is evaluated every run regardless — its due time
+            // is already clamped to a quiet-hours-safe window per job (see
+            // findDueJobReminders), including the 8pm-the-evening-before
+            // edge case for jobs starting early morning.
+            if ($rule->trigger_type !== 'job_reminder' && !$withinQuietHours) {
+                continue;
+            }
+
             $dueItems = $engine->findDue($rule);
 
             foreach ($dueItems as $due) {

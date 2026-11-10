@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Quote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\Webhook;
 
@@ -46,19 +47,49 @@ class StripeWebhookController extends Controller
         }
 
         $session = $event->data->object;
+
+        if (($session->payment_status ?? null) !== 'paid') {
+            Log::warning('Stripe webhook: ignoring session with payment_status != paid', ['event_id' => $event->id, 'payment_status' => $session->payment_status ?? null]);
+
+            return;
+        }
+
+        if (strtolower($session->currency ?? '') !== 'aud') {
+            Log::warning('Stripe webhook: ignoring session with unexpected currency', ['event_id' => $event->id, 'currency' => $session->currency ?? null]);
+
+            return;
+        }
+
         $invoiceId = $session->metadata->invoice_id ?? null;
 
         if (!$invoiceId) {
+            Log::warning('Stripe webhook: session has no invoice_id metadata', ['event_id' => $event->id]);
+
             return;
         }
 
         $invoice = Quote::where('type', 'invoice')->find($invoiceId);
 
         if (!$invoice) {
+            Log::warning('Stripe webhook: invoice from metadata not found', ['event_id' => $event->id, 'invoice_id' => $invoiceId]);
+
             return;
         }
 
         $amount = ($session->amount_total ?? 0) / 100;
+
+        $expectedCents = isset($session->metadata->expected_amount_cents) ? (int) $session->metadata->expected_amount_cents : null;
+
+        if ($expectedCents !== null && (int) $session->amount_total !== $expectedCents) {
+            Log::warning('Stripe webhook: amount_total does not match the amount requested at checkout', [
+                'event_id' => $event->id,
+                'invoice_id' => $invoice->id,
+                'amount_total' => $session->amount_total ?? null,
+                'expected_amount_cents' => $expectedCents,
+            ]);
+
+            return;
+        }
 
         Payment::create([
             'invoice_id' => $invoice->id,

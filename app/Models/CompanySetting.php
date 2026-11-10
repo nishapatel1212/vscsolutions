@@ -25,6 +25,8 @@ class CompanySetting extends Model
         'bank_bsb',
         'bank_account_number',
         'payment_reference_note',
+        'default_payment_terms_days',
+        'quote_valid_days',
         'logo_path',
         'logo_dark_path',
         'favicon_path',

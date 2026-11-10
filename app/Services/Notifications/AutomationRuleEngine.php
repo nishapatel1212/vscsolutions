@@ -2,7 +2,8 @@
 
 namespace App\Services\Notifications;
 
-use App\Contracts\SmsDriver;
+use App\Jobs\SendQueuedEmailJob;
+use App\Jobs\SendSmsJob;
 use App\Mail\MarketingEmail;
 use App\Models\AutomationRule;
 use App\Models\EmailSend;
@@ -10,25 +11,24 @@ use App\Models\Quote;
 use App\Models\ServiceJob;
 use App\Models\SmsSend;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 
 /**
  * Finds records due for an AutomationRule, renders the linked template, and
- * sends via the existing SmsDriver / Mailable pattern — never a vendor SDK
- * directly. Idempotent via the related_type/related_id columns on
- * sms_sends/email_sends, and only sends inside quiet hours (8am-8pm in the
- * app timezone). See notifications:send-due (app/Console/Commands).
+ * sends via queued jobs (App\Jobs\SendSmsJob / SendQueuedEmailJob) which
+ * themselves use the existing SmsDriver / Mailable pattern — never a vendor
+ * SDK directly. Idempotent via the related_type/related_id columns on
+ * sms_sends/email_sends (a row is written with status='queued' before
+ * dispatch, which is enough on its own to block a duplicate queue on the
+ * next run), and only sends inside quiet hours (8am-8pm in the app
+ * timezone). See notifications:send-due (app/Console/Commands).
  */
 class AutomationRuleEngine
 {
     public const TIMEZONE = 'Australia/Melbourne';
     public const QUIET_HOURS_START = 8;
     public const QUIET_HOURS_END = 20;
-
-    public function __construct(private SmsDriver $smsDriver)
-    {
-    }
 
     public function isWithinQuietHours(?Carbon $now = null): bool
     {
@@ -79,7 +79,36 @@ class AutomationRuleEngine
             }
 
             $scheduledAt = Carbon::parse($job->scheduled_date->toDateString() . ' ' . ($job->start_time ?? '00:00:00'), self::TIMEZONE);
-            $dueAt = $scheduledAt->clone()->sub($offsetInterval);
+            $naiveDueAt = $scheduledAt->clone()->sub($offsetInterval);
+
+            // Quiet hours (8am-8pm) normally push a due reminder forward to
+            // the next 8am. But if the job itself starts before 8am, that
+            // would mean sending the reminder after the job has already
+            // started — so for job_reminder specifically, an early-morning
+            // due time is pulled BACK to 8pm the evening before instead. A
+            // due time that lands in the evening (8pm-midnight) still just
+            // defers forward to the next 8am as normal.
+            if ($naiveDueAt->hour < self::QUIET_HOURS_START) {
+                $dueAt = $naiveDueAt->clone()->subDay()->setTime(self::QUIET_HOURS_END, 0);
+            } elseif ($naiveDueAt->hour >= self::QUIET_HOURS_END) {
+                $dueAt = $naiveDueAt->clone()->addDay()->setTime(self::QUIET_HOURS_START, 0);
+            } else {
+                $dueAt = $naiveDueAt;
+            }
+
+            if ($dueAt->gte($scheduledAt)) {
+                // Even the clamped/deferred send time would be at or after
+                // the job's start — too short an offset to respect quiet
+                // hours at all. Skip rather than ever send a reminder for a
+                // job that's already started.
+                Log::info('Automation: job_reminder skipped — no quiet-hours-safe send time before job start', [
+                    'job_id' => $job->id,
+                    'rule_id' => $rule->id,
+                    'scheduled_at' => $scheduledAt->toDateTimeString(),
+                ]);
+
+                continue;
+            }
 
             if ($now->lt($dueAt) || $now->gte($scheduledAt)) {
                 continue;
@@ -114,6 +143,13 @@ class AutomationRuleEngine
 
         $due = [];
         foreach ($quotes as $quote) {
+            // status='sent' alone isn't enough — a quote that's gone stale
+            // (isExpired()) must stop getting follow-ups too, even though
+            // its status column is still literally 'sent'.
+            if ($quote->isExpired()) {
+                continue;
+            }
+
             if (empty($quote->customer_email) && empty($quote->customer_phone)) {
                 continue;
             }
@@ -135,15 +171,26 @@ class AutomationRuleEngine
         return $due;
     }
 
+    /**
+     * Source of truth for "is this invoice still owed money": always the
+     * live payment_status/balance_remaining accessors (computed from actual
+     * Payment rows), never the quotes.status column alone. status is kept
+     * roughly in sync for convenience/display (auto-flipped to 'paid' once
+     * balance hits 0 — see PaymentController/StripeWebhookController), but
+     * reminder logic here re-verifies against the real balance every run,
+     * so it can never nag a fully-paid invoice even if that mirror field
+     * were ever stale.
+     */
     private function findDueInvoiceReminders(AutomationRule $rule, Carbon $now): array
     {
         $threshold = $now->clone()->sub($this->offsetInterval($rule))->toDateString();
 
         $invoices = Quote::where('type', 'invoice')
-            ->where('status', 'unpaid')
             ->whereNotNull('due_date')
             ->whereDate('due_date', '<=', $threshold)
-            ->get();
+            ->with('payments')
+            ->get()
+            ->filter(fn (Quote $invoice) => $invoice->balance_remaining > 0);
 
         $due = [];
         foreach ($invoices as $invoice) {
@@ -160,7 +207,10 @@ class AutomationRuleEngine
                 'placeholders' => [
                     '{{name}}' => $invoice->customer_name,
                     '{{invoice_number}}' => $invoice->quote_number,
-                    '{{amount}}' => number_format((float) $invoice->total, 2),
+                    // The remaining balance, not the original total — a
+                    // partially-paid invoice should remind for what's
+                    // actually still owed.
+                    '{{amount}}' => number_format($invoice->balance_remaining, 2),
                     '{{payment_link}}' => $this->paymentLink($invoice),
                 ],
             ];
@@ -221,20 +271,22 @@ class AutomationRuleEngine
         }
 
         $message = $this->renderMessage($rule->smsTemplate->message, $due['placeholders']);
-        $result = $this->smsDriver->send($due['phone'], $message);
 
-        return SmsSend::create([
+        $smsSend = SmsSend::create([
             'sms_template_id' => $rule->sms_template_id,
             'customer_id' => $record->customer_id ?? null,
             'sent_by' => null,
             'phone' => $due['phone'],
             'message' => $message,
-            'status' => $result['status'],
-            'error' => $result['error'],
+            'status' => 'queued',
             'related_type' => get_class($record),
             'related_id' => $record->id,
             'automation_rule_id' => $rule->id,
         ]);
+
+        SendSmsJob::dispatch($due['phone'], $message, $smsSend->id);
+
+        return $smsSend;
     }
 
     private function sendEmail(AutomationRule $rule, $record, array $due): ?EmailSend
@@ -245,31 +297,23 @@ class AutomationRuleEngine
 
         $body = $this->renderMessage($rule->emailTemplate->body, $due['placeholders']);
 
-        try {
-            Mail::to($due['email'])->send(new MarketingEmail($rule->emailTemplate->subject, $body));
+        $emailSend = EmailSend::create([
+            'email_template_id' => $rule->email_template_id,
+            'customer_id' => $record->customer_id ?? null,
+            'sent_by' => null,
+            'email' => $due['email'],
+            'status' => 'queued',
+            'related_type' => get_class($record),
+            'related_id' => $record->id,
+            'automation_rule_id' => $rule->id,
+        ]);
 
-            return EmailSend::create([
-                'email_template_id' => $rule->email_template_id,
-                'customer_id' => $record->customer_id ?? null,
-                'sent_by' => null,
-                'email' => $due['email'],
-                'status' => 'sent',
-                'related_type' => get_class($record),
-                'related_id' => $record->id,
-                'automation_rule_id' => $rule->id,
-            ]);
-        } catch (\Throwable $e) {
-            return EmailSend::create([
-                'email_template_id' => $rule->email_template_id,
-                'customer_id' => $record->customer_id ?? null,
-                'sent_by' => null,
-                'email' => $due['email'],
-                'status' => 'failed',
-                'error' => $e->getMessage(),
-                'related_type' => get_class($record),
-                'related_id' => $record->id,
-                'automation_rule_id' => $rule->id,
-            ]);
-        }
+        SendQueuedEmailJob::dispatch(
+            new MarketingEmail($rule->emailTemplate->subject, $body),
+            $due['email'],
+            $emailSend->id,
+        );
+
+        return $emailSend;
     }
 }

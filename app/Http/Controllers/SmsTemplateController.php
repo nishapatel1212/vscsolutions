@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Contracts\SmsDriver;
+use App\Jobs\SendSmsJob;
 use App\Models\Customer;
 use App\Models\SmsSend;
 use App\Models\SmsTemplate;
@@ -74,7 +74,7 @@ class SmsTemplateController extends Controller
         return view('admin_panel.sms_templates.send', compact('template', 'customers', 'driver'));
     }
 
-    public function send(Request $request, $id, SmsDriver $smsDriver)
+    public function send(Request $request, $id)
     {
         $template = SmsTemplate::findOrFail($id);
 
@@ -88,8 +88,7 @@ class SmsTemplateController extends Controller
             ->where('phone', '!=', '')
             ->get();
 
-        $sent = 0;
-        $failed = 0;
+        $queued = 0;
 
         foreach ($customers as $customer) {
             $message = str_replace(
@@ -98,27 +97,23 @@ class SmsTemplateController extends Controller
                 $template->message
             );
 
-            $result = $smsDriver->send($customer->phone, $message);
-
-            SmsSend::create([
+            $smsSend = SmsSend::create([
                 'sms_template_id' => $template->id,
                 'customer_id' => $customer->id,
                 'sent_by' => auth()->id(),
                 'phone' => $customer->phone,
                 'message' => $message,
-                'status' => $result['status'],
-                'error' => $result['error'],
+                'status' => 'queued',
             ]);
 
-            $result['status'] === 'failed' ? $failed++ : $sent++;
+            SendSmsJob::dispatch($customer->phone, $message, $smsSend->id);
+
+            $queued++;
         }
 
-        $message = "Processed {$sent} message(s).";
-        if ($failed > 0) {
-            $message .= " {$failed} failed — check the send log.";
-        }
+        $message = "Queued {$queued} message(s) — check the send log for delivery status.";
         if (config('sms.driver', 'log') === 'log') {
-            $message .= ' No real SMS provider is configured yet, so these were only logged (see config/sms.php).';
+            $message .= ' No real SMS provider is configured yet, so these will only be logged (see config/sms.php).';
         }
 
         return redirect()->route('sms-templates.index')->with('success', $message);

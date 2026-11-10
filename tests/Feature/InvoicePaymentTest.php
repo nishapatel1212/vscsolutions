@@ -180,6 +180,8 @@ class InvoicePaymentTest extends TestCase
                     'metadata' => ['invoice_id' => (string) $invoice->id],
                     'amount_total' => 50000,
                     'payment_intent' => 'pi_test_1',
+                    'payment_status' => 'paid',
+                    'currency' => 'aud',
                 ],
             ],
         ]);

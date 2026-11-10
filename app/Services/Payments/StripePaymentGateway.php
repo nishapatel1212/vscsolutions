@@ -46,6 +46,11 @@ class StripePaymentGateway implements PaymentGateway
             ]],
             'metadata' => [
                 'invoice_id' => (string) $invoice->id,
+                // Checked against the webhook's session.amount_total so a
+                // tampered/duplicated session can't record a different
+                // amount than what was actually requested (see
+                // StripeWebhookController).
+                'expected_amount_cents' => (string) (int) round($balance * 100),
             ],
             'success_url' => request()->fullUrlWithQuery(['paid' => 1]),
             'cancel_url' => request()->fullUrl(),

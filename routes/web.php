@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AutomationRuleController;
+use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CompanyProfileController;
@@ -39,7 +40,11 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::middleware(['auth'])->group(function () {
+// Explicitly `auth:web`, never bare `auth` — this app now has a second
+// `customer` guard (see config/auth.php), and an unscoped `auth` middleware
+// resolves whatever guard happens to be the current *default*, which isn't
+// guaranteed to stay `web` now that a customer guard exists.
+Route::middleware(['auth:web'])->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -79,7 +84,12 @@ Route::middleware(['auth'])->group(function () {
 
         Route::post('/quotes/ai-draft', [QuoteController::class, 'aiDraft'])->name('quote.aiDraft');
 
+        Route::post('/{id}/send', [QuoteController::class, 'send'])->name('quote.send');
+        Route::post('/{id}/accept', [QuoteController::class, 'accept'])->name('quote.accept');
+        Route::post('/{id}/decline', [QuoteController::class, 'decline'])->name('quote.decline');
+
         Route::post('/{id}/payments', [PaymentController::class, 'store'])->name('quote.payments.store');
+        Route::post('/{id}/payments/resend-link', [PaymentController::class, 'resendLink'])->name('quote.payments.resendLink');
     });
 
     Route::post('/quotes/check-price', [QuoteController::class, 'checkPrice'])->name('quote.checkPrice')->middleware('permission:manage-quotes');
@@ -92,6 +102,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{id}', [CustomerController::class, 'update'])->name('customer.update');
         Route::get('/{id}', [CustomerController::class, 'show'])->name('customer.show');
         Route::delete('/{id}', [CustomerController::class, 'destroy'])->name('customer.destroy');
+        Route::post('/{id}/invite', [CustomerController::class, 'invite'])->name('customer.invite');
     });
 
     Route::prefix('certificates')->middleware('permission:manage-certificates')->group(function () {
@@ -199,6 +210,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/automation-rules/{id}', [AutomationRuleController::class, 'update'])->name('settings.automation-rules.update');
         Route::delete('/automation-rules/{id}', [AutomationRuleController::class, 'destroy'])->name('settings.automation-rules.destroy');
         Route::post('/automation-rules/{id}/toggle', [AutomationRuleController::class, 'toggle'])->name('settings.automation-rules.toggle');
+
+        Route::get('/system-health', [SystemHealthController::class, 'index'])->name('settings.system-health.index');
     });
 
     Route::prefix('permissions')->middleware('permission:manage-roles')->group(function () {
@@ -212,7 +225,10 @@ Route::middleware(['auth'])->group(function () {
 
 });
 
-// Public "Pay online" page — signed link only, no login (see PublicPaymentController).
-Route::middleware(['signed'])->get('/pay/{invoice}', [PublicPaymentController::class, 'show'])->name('pay.show');
+// Public "Pay online" page — signed link only, no login. Signature/expiry is
+// checked inside the controller (not the 'signed' middleware) so an expired
+// link can show a friendly page instead of a raw 403 (see PublicPaymentController).
+Route::get('/pay/{invoice}', [PublicPaymentController::class, 'show'])->name('pay.show');
 
 require __DIR__ . '/auth.php';
+require __DIR__ . '/portal.php';

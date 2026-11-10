@@ -67,4 +67,27 @@ class CustomerController extends Controller
         Customer::findOrFail($id)->delete();
         return redirect()->route('customer.index')->with('success', 'Customer deleted.');
     }
+
+    /**
+     * "Invite to portal" — emails a signed link to set a password. No-op
+     * (with a clear message) if the customer has no email or already has
+     * an active portal account.
+     */
+    public function invite($id)
+    {
+        $customer = Customer::findOrFail($id);
+
+        if (empty($customer->email)) {
+            return back()->with('error', 'This customer has no email address on file.');
+        }
+
+        if ($customer->portal_status === 'active') {
+            return back()->with('error', 'This customer already has an active portal account.');
+        }
+
+        $customer->forceFill(['portal_invited_at' => now()])->save();
+        $customer->notify(new \App\Notifications\CustomerPortalInviteNotification());
+
+        return back()->with('success', 'Portal invite sent to ' . $customer->email . '.');
+    }
 }

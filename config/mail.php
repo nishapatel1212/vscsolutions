@@ -75,6 +75,18 @@ return [
             'channel' => env('MAIL_LOG_CHANNEL'),
         ],
 
+        // Sends via Hostinger's Mail API over HTTPS instead of SMTP — used
+        // when SMTP egress is blocked on the deployment network. See
+        // App\Mail\Transport\HostingerMailTransport.
+        'hostinger' => [
+            'transport' => 'hostinger',
+            'token' => env('HOSTINGER_MAIL_API_TOKEN'),
+            // Optional — looked up automatically from the token via GET
+            // /api/v1/me (matched against MAIL_FROM_ADDRESS) and cached if
+            // left blank.
+            'mailbox_resource_id' => env('HOSTINGER_MAIL_MAILBOX_RESOURCE_ID'),
+        ],
+
         'array' => [
             'transport' => 'array',
         ],

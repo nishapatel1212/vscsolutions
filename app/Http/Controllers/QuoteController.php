@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendQueuedEmailJob;
+use App\Jobs\SendSmsJob;
+use App\Mail\QuoteSentEmail;
 use App\Models\Customer;
 use App\Models\Quote;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class QuoteController extends Controller
@@ -176,9 +180,7 @@ class QuoteController extends Controller
 
                 'notes' => $request->notes,
 
-                'status' => 'sent',
-
-                'sent_at' => now(),
+                'status' => 'draft',
 
             ]);
 
@@ -415,6 +417,84 @@ class QuoteController extends Controller
         );
     }
 
+    /**
+     * "Send to customer": emails the quote PDF (and optionally an SMS),
+     * then flips draft -> sent. Only valid from draft.
+     */
+    public function send(Request $request, $id)
+    {
+        $quote = Quote::with('items')->findOrFail($id);
+
+        if ($quote->type === 'invoice') {
+            abort(404);
+        }
+
+        if ($quote->status !== 'draft') {
+            return back()->with('error', 'Only a draft quote can be sent.');
+        }
+
+        if (empty($quote->customer_email)) {
+            return back()->with('error', 'This quote has no customer email to send to.');
+        }
+
+        $pdf = Pdf::loadView('admin_panel.quote.quote-pdf', compact('quote'))->setPaper('a4', 'portrait');
+
+        SendQueuedEmailJob::dispatch(new QuoteSentEmail($quote, $pdf->output()), $quote->customer_email);
+
+        if ($request->boolean('send_sms') && !empty($quote->customer_phone)) {
+            SendSmsJob::dispatch(
+                $quote->customer_phone,
+                'Hi ' . $quote->customer_name . ', your quote ' . $quote->quote_number . ' from ' . company('company_name') . ' is ready — check your email.'
+            );
+        }
+
+        $quote->update(['status' => 'sent', 'sent_at' => now()]);
+
+        return redirect()->route('quote.show', $quote->id)->with('success', 'Quote sent to ' . $quote->customer_email . '.');
+    }
+
+    /**
+     * Mark a sent quote accepted — only valid from 'sent'. Audit-logged via
+     * the Auditable trait already on Quote (status/accepted_at/accepted_by
+     * all change in one update, so one audit entry).
+     */
+    public function accept($id)
+    {
+        $quote = Quote::findOrFail($id);
+
+        if ($quote->type === 'invoice') {
+            abort(404);
+        }
+
+        if ($quote->status !== 'sent') {
+            return back()->with('error', 'Only a sent quote can be marked accepted.');
+        }
+
+        $quote->markAccepted(Auth::id(), 'staff');
+
+        return back()->with('success', 'Quote marked accepted.');
+    }
+
+    /**
+     * Mark a sent quote declined — only valid from 'sent'.
+     */
+    public function decline($id)
+    {
+        $quote = Quote::findOrFail($id);
+
+        if ($quote->type === 'invoice') {
+            abort(404);
+        }
+
+        if ($quote->status !== 'sent') {
+            return back()->with('error', 'Only a sent quote can be marked declined.');
+        }
+
+        $quote->markDeclined(Auth::id(), 'staff');
+
+        return back()->with('success', 'Quote marked declined.');
+    }
+
     public function downloadPdf($id)
     {
         $quote = Quote::with('items')->findOrFail($id);
@@ -459,7 +539,7 @@ class QuoteController extends Controller
             'total' => $original->total,
             'notes' => $original->notes,
             'status' => 'unpaid',
-            'due_date' => now()->addDays(14),
+            'due_date' => now()->addDays((int) company('default_payment_terms_days', 14)),
         ]);
 
         foreach ($original->items as $item) {
@@ -495,6 +575,7 @@ class QuoteController extends Controller
 
         $request->validate([
             'quote_date' => 'required|date',
+            'due_date' => 'nullable|date',
             'customer_name' => 'required|string|max:255',
             'customer_email' => 'nullable|email',
             'description' => 'required|array|min:1',
@@ -527,6 +608,7 @@ class QuoteController extends Controller
 
         $quote->update([
             'quote_date' => $request->quote_date,
+            'due_date' => $request->due_date ?: $quote->due_date,
             'customer_name' => $request->customer_name,
             'customer_email' => $request->customer_email,
             'customer_phone' => $request->customer_phone,

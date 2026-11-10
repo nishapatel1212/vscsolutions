@@ -8,6 +8,7 @@ use App\Models\AutomationRule;
 use App\Models\Customer;
 use App\Models\EmailSend;
 use App\Models\EmailTemplate;
+use App\Models\Payment;
 use App\Models\Quote;
 use App\Models\ServiceJob;
 use App\Models\SmsSend;
@@ -139,7 +140,7 @@ class AutomationRuleEngineTest extends TestCase
             'status' => 'sent',
         ]);
 
-        Mail::assertQueued(MarketingEmail::class, function (MarketingEmail $mail) {
+        Mail::assertSent(MarketingEmail::class, function (MarketingEmail $mail) {
             return str_contains($mail->bodyHtml, 'John Smith') && str_contains($mail->bodyHtml, '10012026A');
         });
     }
@@ -312,5 +313,189 @@ class AutomationRuleEngineTest extends TestCase
         Artisan::call('notifications:send-due');
 
         $this->assertSame(1, $sendsForJob());
+    }
+
+    public function test_paid_invoice_gets_no_due_reminder(): void
+    {
+        $invoice = Quote::create([
+            'quote_number' => 'INV-PAID-A',
+            'quote_date' => '2026-01-01',
+            'customer_name' => 'Acme Pty Ltd',
+            'customer_email' => 'accounts@acme.example',
+            'subtotal' => 500,
+            'tax' => 0,
+            'total' => 500,
+            'type' => 'invoice',
+            'status' => 'paid',
+            'due_date' => '2026-01-01',
+        ]);
+
+        Payment::create([
+            'invoice_id' => $invoice->id,
+            'amount' => 500,
+            'method' => 'bank_transfer',
+            'paid_at' => '2026-01-02',
+        ]);
+
+        $template = EmailTemplate::create([
+            'name' => 'Invoice Due Reminder',
+            'subject' => 'Invoice overdue',
+            'body' => 'Hi {{name}}, invoice {{invoice_number}} for {{amount}} is overdue.',
+        ]);
+
+        $rule = AutomationRule::create([
+            'name' => 'Invoice Due Reminder (7 days after)',
+            'trigger_type' => 'invoice_due',
+            'channel' => 'email',
+            'email_template_id' => $template->id,
+            'offset_value' => 7,
+            'offset_unit' => 'days',
+            'offset_direction' => 'after',
+            'enabled' => true,
+        ]);
+
+        Artisan::call('notifications:send-due');
+
+        $this->assertDatabaseMissing('email_sends', [
+            'related_type' => Quote::class,
+            'related_id' => $invoice->id,
+            'automation_rule_id' => $rule->id,
+        ]);
+    }
+
+    public function test_partially_paid_invoice_still_reminds_with_remaining_balance(): void
+    {
+        $invoice = Quote::create([
+            'quote_number' => 'INV-PARTIAL-A',
+            'quote_date' => '2026-01-01',
+            'customer_name' => 'Acme Pty Ltd',
+            'customer_email' => 'accounts@acme.example',
+            'subtotal' => 500,
+            'tax' => 0,
+            'total' => 500,
+            'type' => 'invoice',
+            'status' => 'unpaid',
+            'due_date' => '2026-01-01',
+        ]);
+
+        Payment::create([
+            'invoice_id' => $invoice->id,
+            'amount' => 200,
+            'method' => 'bank_transfer',
+            'paid_at' => '2026-01-02',
+        ]);
+
+        $template = EmailTemplate::create([
+            'name' => 'Invoice Due Reminder',
+            'subject' => 'Invoice overdue',
+            'body' => 'Hi {{name}}, invoice {{invoice_number}} for {{amount}} is overdue.',
+        ]);
+
+        $rule = AutomationRule::create([
+            'name' => 'Invoice Due Reminder (7 days after)',
+            'trigger_type' => 'invoice_due',
+            'channel' => 'email',
+            'email_template_id' => $template->id,
+            'offset_value' => 7,
+            'offset_unit' => 'days',
+            'offset_direction' => 'after',
+            'enabled' => true,
+        ]);
+
+        Artisan::call('notifications:send-due');
+
+        $this->assertDatabaseHas('email_sends', [
+            'related_type' => Quote::class,
+            'related_id' => $invoice->id,
+            'automation_rule_id' => $rule->id,
+        ]);
+
+        Mail::assertSent(MarketingEmail::class, function (MarketingEmail $mail) {
+            return str_contains($mail->bodyHtml, '300.00') && !str_contains($mail->bodyHtml, '500.00');
+        });
+    }
+
+    public function test_draft_quote_gets_no_followup(): void
+    {
+        $quote = Quote::create([
+            'quote_number' => 'Q-DRAFT-A',
+            'quote_date' => '2026-01-06',
+            'customer_name' => 'John Smith',
+            'customer_email' => 'john@example.com',
+            'subtotal' => 100,
+            'tax' => 0,
+            'total' => 100,
+            'type' => 'quote',
+            'status' => 'draft',
+            'sent_at' => null,
+        ]);
+
+        $this->assertNoFollowupSentFor($quote);
+    }
+
+    public function test_accepted_quote_gets_no_followup(): void
+    {
+        $quote = Quote::create([
+            'quote_number' => 'Q-ACCEPTED-A',
+            'quote_date' => '2026-01-06',
+            'customer_name' => 'John Smith',
+            'customer_email' => 'john@example.com',
+            'subtotal' => 100,
+            'tax' => 0,
+            'total' => 100,
+            'type' => 'quote',
+            'status' => 'accepted',
+            'sent_at' => Carbon::parse('2026-01-06 09:00:00'),
+            'accepted_at' => Carbon::parse('2026-01-07 09:00:00'),
+        ]);
+
+        $this->assertNoFollowupSentFor($quote);
+    }
+
+    public function test_declined_quote_gets_no_followup(): void
+    {
+        $quote = Quote::create([
+            'quote_number' => 'Q-DECLINED-A',
+            'quote_date' => '2026-01-06',
+            'customer_name' => 'John Smith',
+            'customer_email' => 'john@example.com',
+            'subtotal' => 100,
+            'tax' => 0,
+            'total' => 100,
+            'type' => 'quote',
+            'status' => 'declined',
+            'sent_at' => Carbon::parse('2026-01-06 09:00:00'),
+            'declined_at' => Carbon::parse('2026-01-07 09:00:00'),
+        ]);
+
+        $this->assertNoFollowupSentFor($quote);
+    }
+
+    private function assertNoFollowupSentFor(Quote $quote): void
+    {
+        $template = EmailTemplate::create([
+            'name' => 'Quote Follow-up',
+            'subject' => 'Following up on your quote',
+            'body' => 'Hi {{name}}, following up on quote {{quote_number}} for {{amount}}.',
+        ]);
+
+        $rule = AutomationRule::create([
+            'name' => 'Quote Follow-up (3 days after) ' . uniqid(),
+            'trigger_type' => 'quote_followup',
+            'channel' => 'email',
+            'email_template_id' => $template->id,
+            'offset_value' => 3,
+            'offset_unit' => 'days',
+            'offset_direction' => 'after',
+            'enabled' => true,
+        ]);
+
+        Artisan::call('notifications:send-due');
+
+        $this->assertDatabaseMissing('email_sends', [
+            'related_type' => Quote::class,
+            'related_id' => $quote->id,
+            'automation_rule_id' => $rule->id,
+        ]);
     }
 }

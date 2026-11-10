@@ -31,6 +31,8 @@ class CompanyProfileController extends Controller
             'bank_bsb' => 'nullable|string|max:50',
             'bank_account_number' => 'nullable|string|max:50',
             'payment_reference_note' => 'nullable|string|max:255',
+            'default_payment_terms_days' => 'nullable|integer|min:0|max:365',
+            'quote_valid_days' => 'nullable|integer|min:1|max:365',
             'logo_path' => 'nullable|string|max:255',
             'logo_dark_path' => 'nullable|string|max:255',
             'favicon_path' => 'nullable|string|max:255',

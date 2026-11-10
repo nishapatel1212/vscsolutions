@@ -74,6 +74,9 @@
 
                 <div class="section-label mt-2">Date</div>
                 <input type="date" name="quote_date" class="doc-input bold" value="{{ old('quote_date', $quote->quote_date) }}" required>
+
+                <div class="section-label mt-2">Due Date</div>
+                <input type="date" name="due_date" class="doc-input bold" value="{{ old('due_date', $quote->due_date?->toDateString()) }}">
             </div>
         </div>
 
