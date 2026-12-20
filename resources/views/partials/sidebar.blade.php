@@ -33,6 +33,17 @@
         </a>
         @endcan
 
+        @can('manage-live-chat')
+        <a href="{{ url('live-chat') }}"
+           id="liveChatSidebarLink"
+           data-unread-count-url="{{ route('live-chat.unread-count') }}"
+           class="sidebar-item {{ request()->is('live-chat*') ? 'active' : '' }}">
+            <i class="fas fa-comments"></i>
+            <span>Live Chat</span>
+            <span id="liveChatUnreadBadge" class="sidebar-badge" style="display:none;"></span>
+        </a>
+        @endcan
+
         @can('manage-quotes')
         <a href="{{ url('quote/index') }}"
            class="sidebar-item {{ request()->is('quote/*') ? 'active' : '' }}">

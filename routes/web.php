@@ -5,6 +5,7 @@ use App\Http\Controllers\AutomationRuleController;
 use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\ChatInboxController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -51,6 +52,18 @@ Route::middleware(['auth:web'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::prefix('live-chat')->middleware('permission:manage-live-chat')->group(function () {
+        Route::get('/', [ChatInboxController::class, 'index'])->name('live-chat.index');
+        Route::get('/unread-count', [ChatInboxController::class, 'unreadCount'])->name('live-chat.unread-count');
+        Route::get('/{conversation}/messages', [ChatInboxController::class, 'messages'])->name('live-chat.messages');
+        Route::post('/{conversation}/reply', [ChatInboxController::class, 'reply'])->name('live-chat.reply');
+        Route::post('/{conversation}/assign', [ChatInboxController::class, 'assign'])->name('live-chat.assign');
+        Route::post('/{conversation}/close', [ChatInboxController::class, 'close'])->name('live-chat.close');
+        Route::post('/{conversation}/reopen', [ChatInboxController::class, 'reopen'])->name('live-chat.reopen');
+        Route::post('/{conversation}/convert-to-lead', [ChatInboxController::class, 'convertToLead'])->name('live-chat.convert-to-lead');
+        Route::post('/{conversation}/link-customer', [ChatInboxController::class, 'linkCustomer'])->name('live-chat.link-customer');
+    });
 
     // safetyCheck page
     Route::prefix('safetycheck')->middleware('permission:manage-safety-checks')->group(function () {

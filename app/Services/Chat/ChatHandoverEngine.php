@@ -83,6 +83,25 @@ class ChatHandoverEngine
         );
         $conversation->update(['status' => 'waiting']);
 
+        $lead = $this->convertToLead($conversation);
+
+        Log::info('Chat handed over to lead', [
+            'conversation_id' => $conversation->id,
+            'lead_id' => $lead->id,
+        ]);
+
+        return "handed over to Lead #{$lead->id}";
+    }
+
+    /**
+     * Creates a Lead from a conversation's visitor transcript and links it
+     * back — shared by the automatic handover above and
+     * ChatInboxController::convertToLead() (staff's manual "Convert to
+     * lead" button), so both go through the exact same classification +
+     * workflow entry point.
+     */
+    public function convertToLead(ChatConversation $conversation): Lead
+    {
         $transcript = $conversation->messages()
             ->where('sender_type', 'visitor')
             ->orderBy('id')
@@ -105,11 +124,6 @@ class ChatHandoverEngine
 
         $this->workflows->startAllFor('lead_created', $lead);
 
-        Log::info('Chat handed over to lead', [
-            'conversation_id' => $conversation->id,
-            'lead_id' => $lead->id,
-        ]);
-
-        return "handed over to Lead #{$lead->id}";
+        return $lead;
     }
 }

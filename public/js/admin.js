@@ -16,6 +16,36 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 /**
+ * Live chat unread badge — polls every 15s. Only runs when the sidebar
+ * link is present (i.e. the logged-in user has manage-live-chat).
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    const link = document.getElementById('liveChatSidebarLink');
+    const badge = document.getElementById('liveChatUnreadBadge');
+    const url = link?.dataset.unreadCountUrl;
+
+    if (!link || !badge || !url) return;
+
+    function poll() {
+        fetch(url, { headers: { Accept: 'application/json' } })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!data) return;
+                if (data.count > 0) {
+                    badge.textContent = data.count > 99 ? '99+' : data.count;
+                    badge.style.display = '';
+                } else {
+                    badge.style.display = 'none';
+                }
+            })
+            .catch(() => {});
+    }
+
+    poll();
+    setInterval(poll, 15000);
+});
+
+/**
  * Delegated delete-confirm handler.
  * Add data-confirm="Delete this record?" to any <form> instead of an inline onsubmit attribute.
  */
