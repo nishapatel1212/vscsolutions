@@ -278,6 +278,48 @@ distinguishing `source` (`lead_assistant_widget` / `lead_assistant_widget_offlin
 enabled `lead_created` Workflow (Settings > Workflows) — see
 `project-overview.md`'s Workflow Automation section.
 
+## Converting MyISAM tables to InnoDB
+
+Tables created before this was fixed were created as MyISAM (MySQL's
+default `engine` was never set — see `config/database.php`'s `mysql.engine`,
+now `InnoDB`, so every table created from here on gets it automatically).
+MyISAM doesn't support transactions or foreign keys — it silently drops any
+`->constrained(...)` clause a migration declares, so none of the app's
+intended foreign keys actually existed at the database level even though
+the migrations "ran" successfully.
+
+`php artisan db:convert-innodb` fixes an existing database:
+
+1. Converts every MyISAM table it finds to InnoDB (`--dry-run` to preview).
+2. Re-parses `database/migrations/*.php` for every `->foreignId(...)->constrained(...)`
+   declaration and adds the matching `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY`
+   for any that's still missing.
+3. Before adding each one, checks for orphaned rows (a child row whose
+   parent no longer exists) and **skips that one FK, reporting the row
+   count, instead of deleting anything**. Fix the data (or decide to leave
+   that FK out) and re-run — already-added constraints aren't touched again.
+
+It does **not** touch `model_has_permissions`/`model_has_roles`/`role_has_permissions`
+(spatie/laravel-permission's own pivot tables) — those use runtime variable
+column names the command can't safely parse from source, and spatie manages
+that schema itself.
+
+**Production steps** (do this in a quiet hour — the `ALTER TABLE ... ENGINE=InnoDB`
+rewrites each table and briefly locks it):
+
+1. Take a fresh backup first (`php artisan backup:run`, or let the scheduled
+   Spatie backup finish one) and confirm it's valid before continuing.
+2. `php artisan db:convert-innodb --dry-run` — read the output carefully,
+   especially any `SKIPPED ... orphaned row(s)` lines. Don't proceed past
+   an orphan report without deciding what to do about that specific table
+   (fix the data, or accept that one relation won't get a DB-level
+   constraint and re-run with the rest).
+3. `php artisan db:convert-innodb` — converts engines and adds constraints.
+4. Spot-check the app (load the dashboard, a quote, the live chat inbox)
+   and tail `storage/logs/laravel.log` for anything unexpected.
+5. If something goes wrong partway through, the command is safe to re-run —
+   it skips tables already on InnoDB and constraints that already exist.
+
 ## Why this architecture, not a single shared multi-tenant app
 
 A single running app serving all clients (one deployment, tenant switched

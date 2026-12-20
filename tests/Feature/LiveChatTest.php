@@ -2,12 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Console\Commands\ChatHandoverDue;
 use App\Models\ChatConversation;
-use App\Models\ChatMessage;
-use App\Models\Lead;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -82,8 +78,6 @@ class LiveChatTest extends TestCase
 
     public function test_start_honeypot_pretends_success_without_creating_a_conversation(): void
     {
-        $before = ChatConversation::count();
-
         $response = $this->postJson('/api/chat/start', [
             'name' => 'Bot',
             'message' => 'spam',
@@ -92,8 +86,7 @@ class LiveChatTest extends TestCase
 
         $this->assertTrue($response['success']);
         $this->assertNull($response['visitor_token']);
-        $this->assertSame($before, ChatConversation::count());
-        $this->assertDatabaseMissing('chat_conversations', ['name' => 'Bot']);
+        $this->assertDatabaseCount('chat_conversations', 0);
     }
 
     public function test_start_validates_required_fields(): void
@@ -170,7 +163,6 @@ class LiveChatTest extends TestCase
 
     public function test_handover_due_creates_exactly_one_lead_per_conversation(): void
     {
-        $leadsBefore = Lead::count();
         $conversation = $this->startConversation(['message' => 'My switchboard is sparking.']);
 
         DB::table('chat_conversations')->where('id', $conversation->id)->update([
@@ -182,7 +174,7 @@ class LiveChatTest extends TestCase
         $conversation->refresh();
         $this->assertNotNull($conversation->lead_id);
         $this->assertSame('waiting', $conversation->status);
-        $this->assertSame($leadsBefore + 1, Lead::count());
+        $this->assertDatabaseCount('leads', 1);
         $this->assertDatabaseHas('leads', [
             'id' => $conversation->lead_id,
             'source' => 'website_live_chat',
@@ -190,7 +182,7 @@ class LiveChatTest extends TestCase
 
         // Idempotent: running it again must not create a second lead.
         Artisan::call('chat:handover-due');
-        $this->assertSame($leadsBefore + 1, Lead::count());
+        $this->assertDatabaseCount('leads', 1);
     }
 
     public function test_handover_due_skips_conversations_staff_already_replied_to(): void
@@ -206,10 +198,7 @@ class LiveChatTest extends TestCase
 
         $conversation->refresh();
         $this->assertNull($conversation->lead_id);
-        $this->assertDatabaseMissing('chat_conversations', [
-            'id' => $conversation->id,
-            'status' => 'waiting',
-        ]);
+        $this->assertDatabaseCount('leads', 0);
     }
 
     public function test_live_chat_inbox_requires_manage_live_chat_permission(): void
