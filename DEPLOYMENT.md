@@ -310,10 +310,13 @@ rewrites each table and briefly locks it):
 1. Take a fresh backup first (`php artisan backup:run`, or let the scheduled
    Spatie backup finish one) and confirm it's valid before continuing.
 2. `php artisan db:convert-innodb --dry-run` — read the output carefully,
-   especially any `SKIPPED ... orphaned row(s)` lines. Don't proceed past
-   an orphan report without deciding what to do about that specific table
-   (fix the data, or accept that one relation won't get a DB-level
-   constraint and re-run with the rest).
+   especially any `SKIPPED ... orphaned row(s)` lines. **Send the full
+   orphan report to the client/maintainer before applying anything on
+   production** — never decide on your own to delete rows there, even if
+   they look like obvious test data. Only on a local/dev database, with
+   the person who owns it confirming each row is theirs, is a manual
+   cleanup (inside a transaction, with a before/after count) appropriate;
+   production orphans get fixed or explicitly accepted by a human first.
 3. `php artisan db:convert-innodb` — converts engines and adds constraints.
 4. Spot-check the app (load the dashboard, a quote, the live chat inbox)
    and tail `storage/logs/laravel.log` for anything unexpected.
