@@ -16,9 +16,11 @@
     --lea-muted: #6b7280;
     --lea-border: #e5e7eb;
     --lea-bg: #ffffff;
+    --lea-online: #2fae5c;
+    --lea-offset-bottom: 20px;
 
     position: fixed;
-    bottom: 20px;
+    bottom: var(--lea-offset-bottom);
     right: 20px;
     z-index: 999999;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -74,14 +76,53 @@
 .lea-header {
     background: var(--lea-navy);
     color: #fff;
-    padding: 14px 16px;
+    padding: 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
 }
 
-.lea-header strong {
+.lea-header-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lea-header-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #fff;
+}
+
+.lea-header-name {
+    display: block;
     font-size: 15px;
+}
+
+.lea-header-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    opacity: 0.85;
+}
+
+.lea-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.lea-status-dot.lea-status-online {
+    background: var(--lea-online);
+}
+
+.lea-status-dot.lea-status-offline {
+    background: #9aa0a6;
 }
 
 .lea-close {
@@ -197,4 +238,143 @@
     width: 1px;
     height: 1px;
     overflow: hidden;
+}
+
+/* Quick-reply chips (live chat greeting screen) */
+.lea-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lea-chip {
+    display: inline-block;
+    border: 1px solid var(--lea-navy);
+    background: #fff;
+    color: var(--lea-navy);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.lea-chip:hover {
+    background: var(--lea-navy);
+    color: #fff;
+}
+
+/* Live chat thread — lea-body already supplies horizontal padding */
+.lea-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.lea-bubble {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.lea-bubble-visitor {
+    align-self: flex-end;
+    background: var(--lea-gold);
+    color: #1f2430;
+}
+
+.lea-bubble-staff {
+    align-self: flex-start;
+    background: #f1f3f6;
+    color: var(--lea-text);
+}
+
+.lea-bubble-system {
+    align-self: center;
+    background: transparent;
+    color: var(--lea-muted);
+    font-style: italic;
+    font-size: 12px;
+}
+
+.lea-bubble-meta {
+    display: block;
+    font-size: 10px;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+.lea-start-new {
+    text-align: center;
+    padding: 4px 0;
+}
+
+.lea-link-btn {
+    background: none;
+    border: none;
+    color: var(--lea-muted);
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+}
+
+.lea-reply-form {
+    display: flex;
+    gap: 8px;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--lea-border);
+    flex-shrink: 0;
+}
+
+.lea-reply-textarea {
+    margin-bottom: 0 !important;
+    min-height: 38px;
+    max-height: 90px;
+    resize: none;
+}
+
+.lea-reply-form .lea-btn-primary {
+    padding: 0 16px;
+}
+
+/* Body needs to flex-shrink for the chat view (header + messages + reply) to size correctly */
+.lea-body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Full-screen panel on small screens */
+@media (max-width: 480px) {
+    .lea-widget {
+        right: 12px;
+    }
+
+    .lea-widget.lea-open .lea-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: 0;
+    }
+
+    .lea-launcher {
+        right: 0;
+    }
+}
+
+/* Focus visibility for keyboard users */
+.lea-widget button:focus-visible,
+.lea-widget input:focus-visible,
+.lea-widget textarea:focus-visible,
+.lea-widget a:focus-visible {
+    outline: 2px solid var(--lea-gold);
+    outline-offset: 2px;
 }
