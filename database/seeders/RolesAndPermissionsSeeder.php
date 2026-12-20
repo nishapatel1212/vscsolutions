@@ -21,7 +21,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-jobs',
             'manage-safety-checks',
             'manage-certificates',
-            'use-chatbot',
             'view-audit-logs',
             'manage-users',
             'manage-roles',
@@ -44,7 +43,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-jobs',
             'manage-safety-checks',
             'manage-certificates',
-            'use-chatbot',
         ]);
     }
 }

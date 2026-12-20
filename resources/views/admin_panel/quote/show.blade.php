@@ -14,11 +14,11 @@
     </h1>
 
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('quote.index') }}" class="btn-icon-round btn-icon-gray" title="Back">
+        <a href="{{ $quote->type === 'invoice' ? route('invoice.index') : route('quote.index') }}" class="btn-icon-round btn-icon-gray" title="Back">
             <i class="fas fa-arrow-left"></i>
         </a>
 
-        <a href="{{ route('quote.edit', $quote->id) }}" class="btn-icon-round btn-icon-gold" title="Edit">
+        <a href="{{ $quote->type === 'invoice' ? route('quote.editInvoice', $quote->id) : route('quote.edit', $quote->id) }}" class="btn-icon-round btn-icon-gold" title="Edit">
             <i class="fas fa-edit"></i>
         </a>
 
@@ -30,6 +30,16 @@
             <a href="{{ route('jobs.create', ['quote_id' => $quote->id]) }}" class="btn-icon-round btn-icon-gold" title="Schedule Job">
                 <i class="fas fa-calendar-check"></i>
             </a>
+
+            @if($quote->invoiceCopy)
+                <a href="{{ route('quote.showInvoice', $quote->invoiceCopy->id) }}" class="btn-icon-round btn-icon-gold" title="View Invoice">
+                    <i class="fas fa-file-invoice"></i>
+                </a>
+            @else
+                <a href="{{ route('quote.makeInvoice', $quote->id) }}" class="btn-icon-round btn-icon-gold" title="Create Invoice">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                </a>
+            @endif
         @endif
     </div>
 </div>

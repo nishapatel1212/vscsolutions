@@ -16,6 +16,7 @@ class EmailSend extends Model
         'related_type',
         'related_id',
         'automation_rule_id',
+        'workflow_run_id',
     ];
 
     public function template()
@@ -41,5 +42,10 @@ class EmailSend extends Model
     public function automationRule()
     {
         return $this->belongsTo(AutomationRule::class);
+    }
+
+    public function workflowRun()
+    {
+        return $this->belongsTo(WorkflowRun::class);
     }
 }

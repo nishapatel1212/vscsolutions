@@ -20,6 +20,31 @@
     </div>
 @endif
 
+@if($workflowRuns->isNotEmpty())
+<div class="panel mb-4">
+    <div class="panel-header">
+        <h5><i class="fas fa-diagram-project me-2"></i> Automation</h5>
+    </div>
+
+    <div class="p-4">
+        @foreach($workflowRuns as $run)
+            <div class="d-flex justify-content-between align-items-center {{ !$loop->last ? 'mb-2 pb-2 border-bottom' : '' }}">
+                <span>{{ $run->workflow->name }}</span>
+                <span>
+                    @if($run->status === 'active')
+                        <span class="status-badge status-sent">Step {{ $run->current_step + 1 }} of {{ $run->workflow->steps->count() }} — next {{ optional($run->next_run_at)->format('d/m/Y g:ia') }}</span>
+                    @elseif($run->status === 'completed')
+                        <span class="status-badge status-accepted">Completed</span>
+                    @else
+                        <span class="status-badge status-declined" title="{{ $run->cancel_reason }}">Cancelled</span>
+                    @endif
+                </span>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
 <div class="panel mb-4">
     <div class="panel-header">
         <h5><i class="fas fa-inbox me-2"></i> Inquiry Details</h5>

@@ -39,6 +39,12 @@
             <i class="fas fa-file-invoice-dollar"></i>
             <span>Quotes</span>
         </a>
+
+        <a href="{{ url('invoice/index') }}"
+           class="sidebar-item {{ request()->is('invoice/*') ? 'active' : '' }}">
+            <i class="fas fa-file-invoice"></i>
+            <span>Invoices</span>
+        </a>
         @endcan
 
         @can('manage-customers')
@@ -62,12 +68,6 @@
         </a>
         @endcan
 
-        @can('use-chatbot')
-        <a href="{{ url('chatbot/index') }}" class="sidebar-item {{ request()->is('chatbot*') ? 'active' : '' }}">
-            <i class="fas fa-robot"></i>
-            <span>Chatbot</span>
-        </a>
-        @endcan
 
         @can('manage-email-templates')
         <a href="{{ url('email-templates') }}" class="sidebar-item {{ request()->is('email-templates*') ? 'active' : '' }}">

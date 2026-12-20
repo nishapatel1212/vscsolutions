@@ -9,7 +9,7 @@
     </h1>
 
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('quote.index') }}" class="btn-icon-round btn-icon-gray" title="Back">
+        <a href="{{ route('invoice.index') }}" class="btn-icon-round btn-icon-gray" title="Back">
             <i class="fas fa-arrow-left"></i>
         </a>
         <a href="{{ route('quote.showInvoice', $quote->id) }}" class="btn-icon-round btn-icon-gray" title="View Invoice">
@@ -144,7 +144,7 @@
         <button type="submit" class="btn btn-gold btn-lg">
             <i class="fas fa-save"></i> Save Invoice
         </button>
-        <a href="{{ route('quote.index') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+        <a href="{{ route('invoice.index') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
     </div>
 
 </form>

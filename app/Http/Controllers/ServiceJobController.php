@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Quote;
 use App\Models\ServiceJob;
+use App\Services\Notifications\WorkflowEngine;
 use Illuminate\Http\Request;
 
 class ServiceJobController extends Controller
@@ -73,7 +74,13 @@ class ServiceJobController extends Controller
         ]);
 
         $job = ServiceJob::findOrFail($id);
+        $wasCompleted = $job->status === 'completed';
+
         $job->update($request->all());
+
+        if (!$wasCompleted && $job->status === 'completed') {
+            app(WorkflowEngine::class)->startAllFor('job_completed', $job);
+        }
 
         return redirect()->route('jobs.index')->with('success', 'Job updated successfully.');
     }

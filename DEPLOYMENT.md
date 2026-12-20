@@ -212,6 +212,31 @@ System Health as a super-admin and confirm the scheduler isn't stale, the
 queue has no backlog and no failures, a backup has run, and the driver/env
 values shown match what you expect for this client.
 
+## Lead-capture widget
+
+An embeddable, rule-based (scripted Q&A, no LLM) chat widget that posts to
+the existing public `POST /api/leads` endpoint — the same endpoint the
+marketing site's contact form already uses. It isn't part of this repo's
+own pages; it's two static assets meant to be dropped into the marketing
+site (a separate project):
+
+```html
+<link rel="stylesheet" href="https://<this-app-domain>/css/lead-assistant-widget.css">
+<script src="https://<this-app-domain>/js/lead-assistant-widget.js"></script>
+<script>
+  LeadAssistantWidget.init({
+    apiUrl: 'https://<this-app-domain>/api/leads'
+  });
+</script>
+```
+
+`api/*` already has CORS enabled (`config/cors.php`), so this works even
+when the marketing site is on a different domain than this app. A lead
+submitted this way carries `source = 'lead_assistant_widget'` so it's
+distinguishable from the plain contact form in the Leads list, and
+automatically kicks off any enabled `lead_created` Workflow (Settings >
+Workflows) — see `project-overview.md`'s Workflow Automation section.
+
 ## Why this architecture, not a single shared multi-tenant app
 
 A single running app serving all clients (one deployment, tenant switched

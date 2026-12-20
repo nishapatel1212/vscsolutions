@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\QuotePriceItem;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 
 class QuotePriceItemController extends Controller
 {
@@ -32,8 +31,6 @@ class QuotePriceItemController extends Controller
             'active' => true,
         ]);
 
-        $this->clearPriceListCache();
-
         return redirect()->route('settings.price-list.index')->with('success', 'Price item added successfully.');
     }
 
@@ -56,8 +53,6 @@ class QuotePriceItemController extends Controller
             'active' => $request->boolean('active'),
         ]);
 
-        $this->clearPriceListCache();
-
         return redirect()->route('settings.price-list.index')->with('success', 'Price item updated successfully.');
     }
 
@@ -65,15 +60,6 @@ class QuotePriceItemController extends Controller
     {
         QuotePriceItem::findOrFail($id)->delete();
 
-        $this->clearPriceListCache();
-
         return redirect()->route('settings.price-list.index')->with('success', 'Price item deleted.');
-    }
-
-    private function clearPriceListCache(): void
-    {
-        // Chatbot caches the price list for an hour (ChatController::loadPriceList) — bust it
-        // so edits here show up immediately instead of waiting out the cache TTL.
-        Cache::forget('chatbot.price_list');
     }
 }

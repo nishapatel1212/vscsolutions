@@ -7,6 +7,7 @@ use App\Jobs\SendSmsJob;
 use App\Mail\QuoteSentEmail;
 use App\Models\Customer;
 use App\Models\Quote;
+use App\Services\Notifications\WorkflowEngine;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -26,6 +27,25 @@ class QuoteController extends Controller
         return view(
             'admin_panel.quote.index',
             compact('quotes')
+        );
+    }
+
+    public function invoiceIndex()
+    {
+        $invoices = Quote::with('items')
+            ->where('type', 'invoice')
+            ->latest()
+            ->get();
+
+        // Quotes that don't have an invoice yet — eligible to be converted.
+        $availableQuotes = Quote::where('type', '!=', 'invoice')
+            ->doesntHave('invoiceCopy')
+            ->latest()
+            ->get();
+
+        return view(
+            'admin_panel.invoice.index',
+            compact('invoices', 'availableQuotes')
         );
     }
 
@@ -449,6 +469,8 @@ class QuoteController extends Controller
         }
 
         $quote->update(['status' => 'sent', 'sent_at' => now()]);
+
+        app(WorkflowEngine::class)->startAllFor('quote_sent', $quote);
 
         return redirect()->route('quote.show', $quote->id)->with('success', 'Quote sent to ' . $quote->customer_email . '.');
     }

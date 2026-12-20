@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Lead;
+use App\Models\WorkflowRun;
+use App\Services\Notifications\WorkflowEngine;
 use Illuminate\Http\Request;
 
 class LeadController extends Controller
@@ -47,6 +49,8 @@ class LeadController extends Controller
             'job_type' => $this->classifyJobType($request->message),
         ]);
 
+        app(WorkflowEngine::class)->startAllFor('lead_created', $lead);
+
         return response()->json([
             'success' => true,
             'message' => "Thanks {$lead->name}, we've received your inquiry and will be in touch shortly.",
@@ -68,7 +72,13 @@ class LeadController extends Controller
         $lead = Lead::with('customer')->findOrFail($id);
         $customers = Customer::orderBy('name')->get();
 
-        return view('admin_panel.leads.show', compact('lead', 'customers'));
+        $workflowRuns = WorkflowRun::where('related_type', Lead::class)
+            ->where('related_id', $lead->id)
+            ->with('workflow')
+            ->latest()
+            ->get();
+
+        return view('admin_panel.leads.show', compact('lead', 'customers', 'workflowRuns'));
     }
 
     public function updateStatus(Request $request, $id)

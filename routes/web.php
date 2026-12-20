@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AutomationRuleController;
+use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\SystemHealthController;
-use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CustomerController;
@@ -92,6 +92,12 @@ Route::middleware(['auth:web'])->group(function () {
         Route::post('/{id}/payments/resend-link', [PaymentController::class, 'resendLink'])->name('quote.payments.resendLink');
     });
 
+    // invoices — separate listing page, reuses QuoteController since an
+    // invoice is a Quote row with type = 'invoice' (see project-overview.md)
+    Route::prefix('invoice')->middleware('permission:manage-quotes')->group(function () {
+        Route::get('/index', [QuoteController::class, 'invoiceIndex'])->name('invoice.index');
+    });
+
     Route::post('/quotes/check-price', [QuoteController::class, 'checkPrice'])->name('quote.checkPrice')->middleware('permission:manage-quotes');
 
     Route::prefix('customer')->middleware('permission:manage-customers')->group(function () {
@@ -133,12 +139,6 @@ Route::middleware(['auth:web'])->group(function () {
         Route::post('/{id}/status', [LeadController::class, 'updateStatus'])->name('leads.updateStatus');
         Route::post('/{id}/convert', [LeadController::class, 'convert'])->name('leads.convert');
         Route::delete('/{id}', [LeadController::class, 'destroy'])->name('leads.destroy');
-    });
-
-    // chat page
-    Route::prefix('chatbot')->middleware('permission:use-chatbot')->group(function () {
-        Route::get('/index', [ChatController::class, 'index'])->name('chatbot.index');
-        Route::post('/chat', [ChatController::class, 'chat'])->name('chatbot.talk');
     });
 
     Route::prefix('audit-logs')->middleware('permission:view-audit-logs')->group(function () {
@@ -210,6 +210,14 @@ Route::middleware(['auth:web'])->group(function () {
         Route::put('/automation-rules/{id}', [AutomationRuleController::class, 'update'])->name('settings.automation-rules.update');
         Route::delete('/automation-rules/{id}', [AutomationRuleController::class, 'destroy'])->name('settings.automation-rules.destroy');
         Route::post('/automation-rules/{id}/toggle', [AutomationRuleController::class, 'toggle'])->name('settings.automation-rules.toggle');
+
+        Route::get('/workflows', [WorkflowController::class, 'index'])->name('settings.workflows.index');
+        Route::get('/workflows/create', [WorkflowController::class, 'create'])->name('settings.workflows.create');
+        Route::post('/workflows', [WorkflowController::class, 'store'])->name('settings.workflows.store');
+        Route::get('/workflows/{id}/edit', [WorkflowController::class, 'edit'])->name('settings.workflows.edit');
+        Route::put('/workflows/{id}', [WorkflowController::class, 'update'])->name('settings.workflows.update');
+        Route::delete('/workflows/{id}', [WorkflowController::class, 'destroy'])->name('settings.workflows.destroy');
+        Route::post('/workflows/{id}/toggle', [WorkflowController::class, 'toggle'])->name('settings.workflows.toggle');
 
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('settings.system-health.index');
     });

@@ -90,19 +90,6 @@
                             <a href="{{ route('quote.pdf', $quote->id) }}" class="btn-icon btn-icon-pdf" title="Download PDF">
                                 <i class="fas fa-file-pdf"></i>
                             </a>
-
-                            @if($quote->type === 'invoice')
-                                {{-- This row IS an invoice already — no invoice-creation controls --}}
-                            @elseif($quote->invoiceCopy)
-                                <span class="status-badge status-{{ $quote->invoiceCopy->payment_status }}">{{ ucfirst($quote->invoiceCopy->payment_status) }}</span>
-                                <a href="{{ route('quote.showInvoice', $quote->invoiceCopy->id) }}" class="btn-icon btn-icon-view-invoice" title="View Invoice">
-                                    <i class="fas fa-file-invoice"></i>
-                                </a>
-                            @else
-                                <a href="{{ route('quote.makeInvoice', $quote->id) }}" class="btn-icon btn-icon-invoice" title="Create Invoice">
-                                    <i class="fas fa-file-invoice-dollar"></i>
-                                </a>
-                            @endif
                         </td>
                     </tr>
                 @endforeach
