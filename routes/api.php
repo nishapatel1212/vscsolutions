@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,3 +26,12 @@ Route::middleware('throttle:10,1')->post('/leads', [LeadController::class, 'stor
 
 // Stripe webhook — verifies its own signature (see StripeWebhookController), stateless like the rest of this file (no CSRF).
 Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle']);
+
+// Public live-chat endpoints for the embeddable widget (public/js/lead-assistant-widget.js).
+// CORS for these — and the rest of api/* — is restricted to CHAT_ALLOWED_ORIGINS once set (see config/cors.php).
+Route::prefix('chat')->group(function () {
+    Route::get('/config', [PublicChatController::class, 'config']);
+    Route::middleware('throttle:chat-start')->post('/start', [PublicChatController::class, 'start']);
+    Route::middleware('throttle:chat-send')->post('/{token}/messages', [PublicChatController::class, 'sendMessage']);
+    Route::middleware('throttle:chat-poll')->get('/{token}/messages', [PublicChatController::class, 'messages']);
+});

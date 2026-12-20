@@ -28,6 +28,22 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Live chat (public, unauthenticated) — keyed by IP for starting a
+        // new conversation (there's no token yet), and by the conversation's
+        // own visitor_token for sending/polling an existing one so one
+        // visitor can't be starved by another sharing the same IP/NAT.
+        RateLimiter::for('chat-start', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('chat-send', function (Request $request) {
+            return Limit::perMinute(20)->by($request->route('token') ?: $request->ip());
+        });
+
+        RateLimiter::for('chat-poll', function (Request $request) {
+            return Limit::perMinute(30)->by($request->route('token') ?: $request->ip());
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

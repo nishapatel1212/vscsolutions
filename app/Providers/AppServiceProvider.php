@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Contracts\ChatBroadcaster;
 use App\Contracts\PaymentGateway;
 use App\Contracts\SmsDriver;
 use App\Mail\Transport\HostingerMailTransport;
+use App\Services\Chat\PollingBroadcaster;
 use App\Services\Payments\ManualPaymentGateway;
 use App\Services\Payments\StripePaymentGateway;
 use App\Services\Sms\ClickSendSmsDriver;
@@ -39,6 +41,12 @@ class AppServiceProvider extends ServiceProvider
             return match (config('payments.driver', 'manual')) {
                 'stripe' => new StripePaymentGateway(),
                 default => new ManualPaymentGateway(),
+            };
+        });
+
+        $this->app->bind(ChatBroadcaster::class, function () {
+            return match (config('chat.broadcaster', 'polling')) {
+                default => new PollingBroadcaster(),
             };
         });
     }
