@@ -209,6 +209,34 @@ class ChatService
             'offline_message' => company('chat_offline_message') ?: "We're offline right now — leave a message and we'll call you back.",
             'online' => $this->isOnline(),
             'enabled' => (bool) company('chat_enabled', true),
+            'widget_version' => $this->widgetVersion(),
         ];
+    }
+
+    /**
+     * Cache-busting version for the embeddable widget's JS/CSS, used by
+     * public/js/lead-assistant-loader.js to inject
+     * lead-assistant-widget.{js,css}?v={this} so a browser never serves a
+     * stale copy of either file after a deploy. Defaults to the newer of
+     * the two files' mtimes (nothing to remember on deploy); set
+     * config('chat.widget_version') / CHAT_WIDGET_VERSION in .env to pin
+     * an explicit value instead, e.g. if a CDN in front of this app
+     * doesn't forward filesystem-accurate mtimes.
+     */
+    public function widgetVersion(): string
+    {
+        if ($pinned = config('chat.widget_version')) {
+            return (string) $pinned;
+        }
+
+        $js = public_path('js/lead-assistant-widget.js');
+        $css = public_path('css/lead-assistant-widget.css');
+
+        $mtime = max(
+            file_exists($js) ? filemtime($js) : 0,
+            file_exists($css) ? filemtime($css) : 0,
+        );
+
+        return (string) ($mtime ?: time());
     }
 }

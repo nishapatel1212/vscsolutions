@@ -18,4 +18,21 @@ return [
 
     'broadcaster' => env('CHAT_BROADCASTER', 'polling'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Widget Version Override
+    |--------------------------------------------------------------------------
+    |
+    | Cache-busting value for the embeddable widget's JS/CSS (see
+    | App\Services\Chat\ChatService::widgetVersion()). Leave unset — it
+    | defaults to the widget files' own mtime, so a normal deploy needs no
+    | manual bump. Only set CHAT_WIDGET_VERSION if this server's
+    | filesystem mtimes aren't reliable for this (e.g. a deploy process
+    | that doesn't preserve them, or a CDN that doesn't revalidate against
+    | the origin's).
+    |
+    */
+
+    'widget_version' => env('CHAT_WIDGET_VERSION'),
+
 ];

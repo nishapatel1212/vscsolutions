@@ -233,11 +233,13 @@ of this repo). It has two modes:
   flow that posts straight to `POST /api/leads`, for a client who doesn't
   want live chat at all.
 
-Embed with:
+### Embed snippet — use the loader, not the widget files directly
+
+Embed **`lead-assistant-loader.js`**, not `lead-assistant-widget.js`/`.css`
+directly:
 
 ```html
-<link rel="stylesheet" href="https://<this-app-domain>/css/lead-assistant-widget.css">
-<script src="https://<this-app-domain>/js/lead-assistant-widget.js"
+<script src="https://<this-app-domain>/js/lead-assistant-loader.js"
         data-api="https://<this-app-domain>/api"
         data-mode="live"
         data-offset-bottom="96"
@@ -249,10 +251,51 @@ Embed with:
   so it sits above another fixed bottom-right element the marketing site
   already has (e.g. a WhatsApp "Click to Chat" button). Default `96`.
 
-No second inline `<script>` block is needed — the widget auto-initializes
-from the tag's own `data-*` attributes. `LeadAssistantWidget.init({...})`
-is still available for manual setup (e.g. the old `{ apiUrl, source }`
-shape for `mode: 'lead'`) if you don't want auto-init.
+No second inline `<script>` block is needed, and no `<link>` tag — the
+loader injects both.
+
+**Why a loader instead of embedding the widget files directly**: the
+marketing site references a fixed URL for the widget, so once a visitor's
+browser has cached `lead-assistant-widget.js`/`.css`, it can keep serving
+that stale copy indefinitely after a deploy — browsers don't know the file
+changed just because you redeployed it. `lead-assistant-loader.js` fixes
+this: on load, it calls `GET /api/chat/config`, reads `widget_version`
+from the response (`ChatService::widgetVersion()` — the newer of the two
+widget files' own mtime, so **a normal deploy needs no manual version
+bump**), and injects:
+
+```html
+<link rel="stylesheet" href=".../lead-assistant-widget.css?v=1734700000">
+<script src=".../lead-assistant-widget.js?v=1734700000" data-api="..." data-mode="..." data-offset-bottom="..."></script>
+```
+
+carrying the loader tag's own `data-*` attributes through unchanged, so
+`lead-assistant-widget.js`'s existing auto-init (reading its own
+`<script>` tag's attributes) needs no changes. If `/api/chat/config` can't
+be reached, the loader still injects the widget unversioned rather than
+not loading it at all.
+
+If this server's filesystem mtimes aren't trustworthy for this (an unusual
+deploy process, or a CDN in front of the app that doesn't revalidate
+against the origin), set `CHAT_WIDGET_VERSION` in `.env` to pin an
+explicit value instead — then you do need to bump it by hand on each
+widget release.
+
+**Bumping the loader itself**: `lead-assistant-loader.js` has no widget
+logic and changes rarely, so it's fine to let browsers cache it normally —
+that's deliberate, it's what makes it "stable." If you do change
+`lead-assistant-loader.js` itself and need existing visitors to pick it up
+immediately rather than whenever their cache naturally expires, ask
+whoever manages the marketing site to bump the query string on *that* tag
+by hand, e.g. `lead-assistant-loader.js?v=2` — there's no config-driven
+auto-versioning for the loader's own URL, since the marketing site embeds
+it directly.
+
+`LeadAssistantWidget.init({...})` is still available on the loaded widget
+for manual setup (e.g. the old `{ apiUrl, source }` shape for
+`mode: 'lead'`) if a client wants to skip the loader/auto-init entirely
+and embed `lead-assistant-widget.js`/`.css` directly — just be aware that
+means taking on the cache-busting problem above yourself.
 
 **CORS**: set `CHAT_ALLOWED_ORIGINS` in `.env` to a comma-separated list of
 the marketing site's domain(s) once you know them — this locks down

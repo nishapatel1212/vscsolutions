@@ -38,6 +38,14 @@ class LiveChatTest extends TestCase
         return $user;
     }
 
+    public function test_config_exposes_a_widget_version_for_cache_busting(): void
+    {
+        $response = $this->getJson('/api/chat/config')->assertStatus(200)->json();
+
+        $this->assertArrayHasKey('widget_version', $response);
+        $this->assertNotEmpty($response['widget_version']);
+    }
+
     public function test_start_send_and_poll_flow_works(): void
     {
         $start = $this->postJson('/api/chat/start', [
