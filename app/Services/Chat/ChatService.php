@@ -3,8 +3,15 @@
 namespace App\Services\Chat;
 
 use App\Contracts\ChatBroadcaster;
+use App\Jobs\SendQueuedEmailJob;
+use App\Jobs\SendSmsJob;
+use App\Mail\MarketingEmail;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Models\EmailSend;
+use App\Models\EmailTemplate;
+use App\Models\SmsSend;
+use App\Models\SmsTemplate;
 use Carbon\Carbon;
 
 /**
@@ -15,6 +22,8 @@ use Carbon\Carbon;
 class ChatService
 {
     public const TIMEZONE = 'Australia/Melbourne';
+    public const QUIET_HOURS_START = 8;
+    public const QUIET_HOURS_END = 20;
 
     private const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -99,6 +108,95 @@ class ChatService
         $close = Carbon::parse($now->toDateString() . ' ' . $today['close'], self::TIMEZONE);
 
         return $now->between($open, $close);
+    }
+
+    public function isWithinQuietHours(?Carbon $now = null): bool
+    {
+        $now = ($now ?? now())->clone()->timezone(self::TIMEZONE);
+
+        return $now->hour >= self::QUIET_HOURS_START && $now->hour < self::QUIET_HOURS_END;
+    }
+
+    /**
+     * Alerts staff that a new live chat has come in, via the "New Live
+     * Chat" SMS/Email templates (seeded by SmsTemplateSeeder /
+     * EmailTemplateSeeder), sent to the business's own phone/email — same
+     * queued-job + sends-log pattern as every other outbound message in
+     * this app (see AutomationRuleEngine::sendSms()/sendEmail()). Respects
+     * the same 8am-8pm quiet hours as automated customer messages; outside
+     * that window the alert is simply skipped (staff will see the new
+     * conversation in the inbox regardless).
+     */
+    public function alertStaffOfNewConversation(ChatConversation $conversation): void
+    {
+        if (!$this->isWithinQuietHours()) {
+            return;
+        }
+
+        $channel = company('chat_alert_channel', 'email');
+        $placeholders = [
+            '{{name}}' => $conversation->name ?? 'A visitor',
+            '{{phone}}' => $conversation->phone ?? '',
+            '{{message}}' => $conversation->messages()->where('sender_type', 'visitor')->value('body') ?? '',
+            '{{company_name}}' => company('company_name', ''),
+        ];
+
+        if (in_array($channel, ['sms', 'both'], true)) {
+            $this->alertBySms($conversation, $placeholders);
+        }
+
+        if (in_array($channel, ['email', 'both'], true)) {
+            $this->alertByEmail($conversation, $placeholders);
+        }
+    }
+
+    private function alertBySms(ChatConversation $conversation, array $placeholders): void
+    {
+        $template = SmsTemplate::where('name', 'New Live Chat')->first();
+        $toPhone = company('phone');
+
+        if (!$template || empty($toPhone)) {
+            return;
+        }
+
+        $message = str_replace(array_keys($placeholders), array_values($placeholders), $template->message);
+
+        $smsSend = SmsSend::create([
+            'sms_template_id' => $template->id,
+            'customer_id' => null,
+            'sent_by' => null,
+            'phone' => $toPhone,
+            'message' => $message,
+            'status' => 'queued',
+            'related_type' => ChatConversation::class,
+            'related_id' => $conversation->id,
+        ]);
+
+        SendSmsJob::dispatch($toPhone, $message, $smsSend->id);
+    }
+
+    private function alertByEmail(ChatConversation $conversation, array $placeholders): void
+    {
+        $template = EmailTemplate::where('name', 'New Live Chat')->first();
+        $toEmail = company('email');
+
+        if (!$template || empty($toEmail)) {
+            return;
+        }
+
+        $body = str_replace(array_keys($placeholders), array_values($placeholders), $template->body);
+
+        $emailSend = EmailSend::create([
+            'email_template_id' => $template->id,
+            'customer_id' => null,
+            'sent_by' => null,
+            'email' => $toEmail,
+            'status' => 'queued',
+            'related_type' => ChatConversation::class,
+            'related_id' => $conversation->id,
+        ]);
+
+        SendQueuedEmailJob::dispatch(new MarketingEmail($template->subject, $body), $toEmail, $emailSend->id);
     }
 
     public function publicConfig(): array

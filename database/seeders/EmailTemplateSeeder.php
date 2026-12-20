@@ -13,6 +13,13 @@ class EmailTemplateSeeder extends Seeder
 
         $templates = [
             [
+                'name' => 'New Live Chat',
+                'subject' => "New live chat on your website",
+                'body' => "<p>New live chat from <strong>{{name}}</strong> ({{phone}}):</p>"
+                    . '<blockquote>{{message}}</blockquote>'
+                    . "<p>Reply in the {$company} admin's Live Chat inbox.</p>",
+            ],
+            [
                 'name' => 'Annual Safety Check Reminder',
                 'subject' => 'Time for your annual electrical safety check',
                 'body' => '<p>Hi {{name}},</p>'

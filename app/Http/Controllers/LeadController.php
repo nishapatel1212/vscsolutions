@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\WorkflowRun;
+use App\Services\JobClassifier;
 use App\Services\Notifications\WorkflowEngine;
 use Illuminate\Http\Request;
 
@@ -126,14 +127,6 @@ class LeadController extends Controller
 
     private function classifyJobType(string $description): ?string
     {
-        $pythonPath = config('latin.python_path');
-        $scriptPath = config('latin.scripts_path') . '/job_classifier.py';
-
-        $escaped = escapeshellarg($description);
-        $output = shell_exec("\"$pythonPath\" \"$scriptPath\" --classify $escaped");
-
-        $data = json_decode($output, true);
-
-        return $data['job_type'] ?? null;
+        return app(JobClassifier::class)->classify($description);
     }
 }

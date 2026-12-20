@@ -15,6 +15,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command('inspire')->hourly();
 
         $schedule->command('schedule:heartbeat')->everyMinute();
+        $schedule->command('chat:handover-due')->everyMinute();
         $schedule->command('notifications:send-due')->everyFifteenMinutes();
         $schedule->command('workflows:process-due')->everyFifteenMinutes();
 

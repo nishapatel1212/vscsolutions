@@ -69,6 +69,8 @@ class PublicChatController extends Controller
             'ip' => $request->ip(),
         ]);
 
+        $this->chat->alertStaffOfNewConversation($conversation);
+
         $config = $this->chat->publicConfig();
 
         return response()->json([

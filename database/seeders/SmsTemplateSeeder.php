@@ -27,6 +27,11 @@ class SmsTemplateSeeder extends Seeder
                 'trigger_type' => 'invoice_due',
                 'message' => "Hi {{name}}, a friendly reminder that your {$company} invoice is due. Reply if you have any questions about payment.",
             ],
+            [
+                'name' => 'New Live Chat',
+                'trigger_type' => 'live_chat_alert',
+                'message' => "New live chat from {{name}} ({{phone}}): \"{{message}}\" — reply in the {$company} admin.",
+            ],
         ];
 
         foreach ($templates as $template) {
