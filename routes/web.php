@@ -6,6 +6,7 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ChatInboxController;
+use App\Http\Controllers\ChatSettingsController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -205,6 +206,9 @@ Route::middleware(['auth:web'])->group(function () {
 
         Route::get('/company-profile', [CompanyProfileController::class, 'edit'])->name('settings.company-profile.edit');
         Route::put('/company-profile', [CompanyProfileController::class, 'update'])->name('settings.company-profile.update');
+
+        Route::get('/live-chat', [ChatSettingsController::class, 'edit'])->name('settings.live-chat.edit');
+        Route::put('/live-chat', [ChatSettingsController::class, 'update'])->name('settings.live-chat.update');
 
         Route::get('/job-keywords', [JobTypeKeywordController::class, 'index'])->name('settings.job-keywords.index');
         Route::post('/job-keywords', [JobTypeKeywordController::class, 'store'])->name('settings.job-keywords.store');

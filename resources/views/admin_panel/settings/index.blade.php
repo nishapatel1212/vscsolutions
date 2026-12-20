@@ -99,6 +99,23 @@
     </div>
 
     <div class="col-md-6">
+        <a href="{{ route('settings.live-chat.edit') }}" class="text-decoration-none">
+            <div class="panel h-100">
+                <div class="p-4">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="icon-circle me-3" style="width:44px;height:44px;border-radius:50%;background:rgba(27,43,107,0.06);color:var(--latin-gold);display:flex;align-items:center;justify-content:center;font-size:18px;">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <h5 class="mb-0" style="color:var(--latin-navy-deep);">Live Chat</h5>
+                    </div>
+                    <p class="text-muted mb-1">{{ $company->chat_enabled ?? true ? 'Enabled' : 'Disabled' }}</p>
+                    <p class="text-muted mb-0" style="font-size:13px;">Widget hours, greeting, handover timing, and staff alert channel.</p>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-md-6">
         <a href="{{ route('settings.system-health.index') }}" class="text-decoration-none">
             <div class="panel h-100">
                 <div class="p-4">
