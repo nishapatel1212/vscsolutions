@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live chat widget — hostile theme fixture</title>
+<style>
+    /*
+     * Stands in for a WordPress theme / page builder's global reset
+     * (Elementor and many themes ship something close to this). The
+     * widget's own CSS must win over this regardless of load order —
+     * that's exactly what tests/.. this fixture is for. Loaded AFTER
+     * the widget's stylesheet below on purpose, since "theme loads
+     * after us" is the worse case.
+     */
+    button, input, textarea, a {
+        background: transparent;
+        padding: 0;
+        border: 0;
+        font: inherit;
+        color: inherit;
+        border-radius: 0;
+        display: inline;
+    }
+    body { font-family: sans-serif; padding: 40px; }
+</style>
+<link rel="stylesheet" href="../../public/css/lead-assistant-widget.css">
+<style>
+    /* The hostile theme reset again, this time truly last in the cascade
+       (equal specificity, later source order — the hardest case to beat
+       without .lchat-widget-scoped selectors). */
+    button, input, textarea, a {
+        background: transparent !important;
+        padding: 0 !important;
+        border: 0 !important;
+    }
+</style>
+</head>
+<body>
+    <h1>Hostile-theme fixture</h1>
+    <p>
+        Manual check: open this file in a browser. The launcher should still
+        be a solid gold circle with a navy chat-bubble icon and a "Chat with
+        us" label, not a flat/transparent 26px icon. Click it open — the
+        close button should be a plain white × in the navy header, the quick
+        reply chips should be solid pill buttons (not unstyled inline text),
+        and "Emergency – call now" should be the red-outlined one with a
+        phone icon.
+    </p>
+    <script src="../../public/js/lead-assistant-widget.js" data-api="https://example.test/api" data-mode="live" data-offset-bottom="20" defer></script>
+</body>
+</html>
