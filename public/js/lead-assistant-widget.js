@@ -99,46 +99,51 @@
 
     function buildChrome(options) {
         var root = document.createElement('div');
-        root.className = 'lea-widget';
+        root.className = 'lchat-widget';
         if (options.offsetBottom) {
-            root.style.setProperty('--lea-offset-bottom', options.offsetBottom + 'px');
+            root.style.setProperty('--lchat-offset-bottom', options.offsetBottom + 'px');
         }
 
         root.innerHTML =
-            '<button type="button" class="lea-launcher" aria-label="Open chat" aria-expanded="false">' +
-                '<span class="lea-launcher-icon" aria-hidden="true">\uD83D\uDCAC</span>' +
-            '</button>' +
-            '<div class="lea-panel" role="dialog" aria-modal="true" aria-label="Chat">' +
-                '<div class="lea-header">' +
-                    '<div class="lea-header-identity">' +
-                        '<img class="lea-header-logo" alt="" hidden>' +
+            '<div class="lchat-launcher-wrap">' +
+                '<span class="lchat-launcher-label" aria-hidden="true">Chat with us</span>' +
+                '<button type="button" class="lchat-launcher" aria-label="Open chat" aria-expanded="false">' +
+                    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h16v12H8l-4 4V4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
+                '</button>' +
+            '</div>' +
+            '<div class="lchat-panel" role="dialog" aria-modal="true" aria-label="Chat">' +
+                '<div class="lchat-header">' +
+                    '<div class="lchat-header-identity">' +
+                        '<img class="lchat-header-logo" alt="" hidden>' +
                         '<div>' +
-                            '<strong class="lea-header-name">Chat</strong>' +
-                            '<div class="lea-header-status"><span class="lea-status-dot"></span><span class="lea-status-text"></span></div>' +
+                            '<strong class="lchat-header-name">Chat</strong>' +
+                            '<div class="lchat-header-status"><span class="lchat-status-dot"></span><span class="lchat-status-text"></span></div>' +
                         '</div>' +
                     '</div>' +
-                    '<button type="button" class="lea-close" aria-label="Close chat">&times;</button>' +
+                    '<button type="button" class="lchat-close" aria-label="Close chat">' +
+                        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+                    '</button>' +
                 '</div>' +
-                '<div class="lea-body"></div>' +
+                '<div class="lchat-body"></div>' +
             '</div>';
 
         document.body.appendChild(root);
 
-        var launcher = root.querySelector('.lea-launcher');
-        var closeBtn = root.querySelector('.lea-close');
+        var launcher = root.querySelector('.lchat-launcher');
+        var closeBtn = root.querySelector('.lchat-close');
         var untrap = null;
 
         function open() {
-            root.classList.add('lea-open');
+            root.classList.add('lchat-open');
             launcher.setAttribute('aria-expanded', 'true');
-            untrap = trapFocus(root.querySelector('.lea-panel'), close);
-            var firstFocusable = root.querySelector('.lea-body input, .lea-body textarea, .lea-body button');
+            untrap = trapFocus(root.querySelector('.lchat-panel'), close);
+            var firstFocusable = root.querySelector('.lchat-body input, .lchat-body textarea, .lchat-body button');
             if (firstFocusable) firstFocusable.focus();
             if (options.onOpen) options.onOpen();
         }
 
         function close() {
-            root.classList.remove('lea-open');
+            root.classList.remove('lchat-open');
             launcher.setAttribute('aria-expanded', 'false');
             if (untrap) untrap();
             launcher.focus();
@@ -146,22 +151,22 @@
         }
 
         launcher.addEventListener('click', function () {
-            if (root.classList.contains('lea-open')) close();
+            if (root.classList.contains('lchat-open')) close();
             else open();
         });
         closeBtn.addEventListener('click', close);
 
         return {
             root: root,
-            body: root.querySelector('.lea-body'),
+            body: root.querySelector('.lchat-body'),
             open: open,
             close: close,
-            isOpen: function () { return root.classList.contains('lea-open'); },
+            isOpen: function () { return root.classList.contains('lchat-open'); },
             setBranding: function (branding) {
-                var logo = root.querySelector('.lea-header-logo');
-                var name = root.querySelector('.lea-header-name');
-                var dot = root.querySelector('.lea-status-dot');
-                var statusText = root.querySelector('.lea-status-text');
+                var logo = root.querySelector('.lchat-header-logo');
+                var name = root.querySelector('.lchat-header-name');
+                var dot = root.querySelector('.lchat-status-dot');
+                var statusText = root.querySelector('.lchat-status-text');
 
                 if (branding.logo) {
                     logo.src = branding.logo;
@@ -170,7 +175,7 @@
                 if (branding.company_name) {
                     name.textContent = branding.company_name;
                 }
-                dot.className = 'lea-status-dot ' + (branding.online ? 'lea-status-online' : 'lea-status-offline');
+                dot.className = 'lchat-status-dot ' + (branding.online ? 'lchat-status-online' : 'lchat-status-offline');
                 statusText.textContent = branding.online ? 'Online' : 'Offline';
             },
         };
@@ -192,7 +197,7 @@
             onOpen: this._onOpen.bind(this),
         });
         this.chrome.setBranding({ company_name: 'Get a quote', online: true });
-        this.chrome.root.querySelector('.lea-status-dot').style.display = 'none';
+        this.chrome.root.querySelector('.lchat-status-dot').style.display = 'none';
     }
 
     LeadQaWidget.prototype._onOpen = function () {
@@ -221,24 +226,24 @@
     LeadQaWidget.prototype._renderTextStep = function (question, field, type, placeholder) {
         var self = this;
         var q = document.createElement('p');
-        q.className = 'lea-question';
+        q.className = 'lchat-question';
         q.textContent = question;
 
         var input = document.createElement('input');
         input.type = type;
-        input.className = 'lea-input';
+        input.className = 'lchat-input';
         input.placeholder = placeholder;
         input.value = this.answers[field] || '';
 
         var error = document.createElement('div');
-        error.className = 'lea-error';
+        error.className = 'lchat-error';
         error.style.display = 'none';
 
         var actions = document.createElement('div');
-        actions.className = 'lea-actions';
+        actions.className = 'lchat-actions';
         var next = document.createElement('button');
         next.type = 'button';
-        next.className = 'lea-btn-primary';
+        next.className = 'lchat-btn-primary';
         next.textContent = 'Next';
         actions.appendChild(next);
 
@@ -270,16 +275,16 @@
     LeadQaWidget.prototype._renderContactMethodStep = function () {
         var self = this;
         var q = document.createElement('p');
-        q.className = 'lea-question';
+        q.className = 'lchat-question';
         q.textContent = 'Best way to reach you, ' + this.answers.name + '?';
 
         var row = document.createElement('div');
-        row.className = 'lea-choice-row';
+        row.className = 'lchat-choice-row';
 
         ['Phone', 'Email'].forEach(function (label) {
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'lea-choice-btn';
+            btn.className = 'lchat-choice-btn';
             btn.textContent = label;
             btn.addEventListener('click', function () {
                 self.answers.contact_method = label.toLowerCase();
@@ -306,30 +311,30 @@
     LeadQaWidget.prototype._renderMessageStep = function () {
         var self = this;
         var q = document.createElement('p');
-        q.className = 'lea-question';
+        q.className = 'lchat-question';
         q.textContent = 'What can we help with?';
 
         var textarea = document.createElement('textarea');
-        textarea.className = 'lea-textarea';
+        textarea.className = 'lchat-textarea';
         textarea.placeholder = 'Briefly describe the job...';
         textarea.value = this.answers.message || '';
 
         var honeypot = document.createElement('input');
         honeypot.type = 'text';
         honeypot.name = 'website';
-        honeypot.className = 'lea-hp';
+        honeypot.className = 'lchat-hp';
         honeypot.tabIndex = -1;
         honeypot.autocomplete = 'off';
 
         var error = document.createElement('div');
-        error.className = 'lea-error';
+        error.className = 'lchat-error';
         error.style.display = 'none';
 
         var actions = document.createElement('div');
-        actions.className = 'lea-actions';
+        actions.className = 'lchat-actions';
         var submitBtn = document.createElement('button');
         submitBtn.type = 'button';
-        submitBtn.className = 'lea-btn-primary';
+        submitBtn.className = 'lchat-btn-primary';
         submitBtn.textContent = 'Send';
         actions.appendChild(submitBtn);
 
@@ -357,7 +362,7 @@
 
     LeadQaWidget.prototype._submit = function () {
         var self = this;
-        this.chrome.body.innerHTML = '<p class="lea-question">Sending...</p>';
+        this.chrome.body.innerHTML = '<p class="lchat-question">Sending...</p>';
 
         var payload = {
             name: this.answers.name,
@@ -377,7 +382,7 @@
             .then(function (result) {
                 self.stepIndex++;
                 if (result.ok && result.data.success) {
-                    self.chrome.body.innerHTML = '<div class="lea-success"><p>' + escapeHtml(result.data.message) + '</p></div>';
+                    self.chrome.body.innerHTML = '<div class="lchat-success"><p>' + escapeHtml(result.data.message) + '</p></div>';
                 } else {
                     self._renderFailure();
                 }
@@ -389,7 +394,7 @@
     };
 
     LeadQaWidget.prototype._renderFailure = function () {
-        this.chrome.body.innerHTML = '<div class="lea-fail"><p>Something went wrong sending your message. Please try again shortly, or contact us directly.</p></div>';
+        this.chrome.body.innerHTML = '<div class="lchat-fail"><p>Something went wrong sending your message. Please try again shortly, or contact us directly.</p></div>';
     };
 
     /* ============================================================
@@ -486,7 +491,7 @@
         body.innerHTML = '';
 
         var greeting = document.createElement('p');
-        greeting.className = 'lea-question';
+        greeting.className = 'lchat-question';
         greeting.textContent = (this.config && this.config.greeting) || 'Hi! How can we help?';
         body.appendChild(greeting);
 
@@ -494,19 +499,26 @@
 
         if (online) {
             var chips = document.createElement('div');
-            chips.className = 'lea-chip-row';
+            chips.className = 'lchat-chip-row';
 
             var phone = (this.config && this.config.phone) || '';
+            var phoneIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.4c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
             [
                 { label: 'Get a quote', action: function () { self._renderStartForm('I\'d like a quote for a job.'); } },
-                { label: 'Emergency \u2013 call now', action: function () { window.location.href = 'tel:' + phone.replace(/[^+\d]/g, ''); }, href: phone ? 'tel:' + phone.replace(/[^+\d]/g, '') : null },
+                {
+                    label: 'Emergency \u2013 call now',
+                    urgent: true,
+                    icon: phoneIcon,
+                    action: function () { window.location.href = 'tel:' + phone.replace(/[^+\d]/g, ''); },
+                    href: phone ? 'tel:' + phone.replace(/[^+\d]/g, '') : null,
+                },
                 { label: 'EV charger', action: function () { self._renderStartForm('I\'m interested in an EV charger installation.'); } },
                 { label: 'Talk to someone', action: function () { self._renderStartForm(''); } },
             ].forEach(function (chip) {
                 var btn = document.createElement(chip.href ? 'a' : 'button');
-                btn.className = 'lea-chip';
-                btn.textContent = chip.label;
+                btn.className = 'lchat-chip' + (chip.urgent ? ' lchat-chip-urgent' : '');
+                btn.innerHTML = (chip.icon || '') + '<span>' + escapeHtml(chip.label) + '</span>';
                 if (chip.href) {
                     btn.href = chip.href;
                 } else {
@@ -528,46 +540,46 @@
         body.innerHTML = '';
 
         var q = document.createElement('p');
-        q.className = 'lea-question';
+        q.className = 'lchat-question';
         q.textContent = "First, a couple of details so we can get back to you:";
         body.appendChild(q);
 
         var nameInput = document.createElement('input');
         nameInput.type = 'text';
-        nameInput.className = 'lea-input';
+        nameInput.className = 'lchat-input';
         nameInput.placeholder = 'Your name';
 
         var phoneInput = document.createElement('input');
         phoneInput.type = 'tel';
-        phoneInput.className = 'lea-input';
+        phoneInput.className = 'lchat-input';
         phoneInput.placeholder = 'Phone (or email below)';
 
         var emailInput = document.createElement('input');
         emailInput.type = 'email';
-        emailInput.className = 'lea-input';
+        emailInput.className = 'lchat-input';
         emailInput.placeholder = 'Email (optional)';
 
         var messageInput = document.createElement('textarea');
-        messageInput.className = 'lea-textarea';
+        messageInput.className = 'lchat-textarea';
         messageInput.placeholder = 'What can we help with?';
         messageInput.value = prefilledMessage || '';
 
         var honeypot = document.createElement('input');
         honeypot.type = 'text';
         honeypot.name = 'website';
-        honeypot.className = 'lea-hp';
+        honeypot.className = 'lchat-hp';
         honeypot.tabIndex = -1;
         honeypot.autocomplete = 'off';
 
         var error = document.createElement('div');
-        error.className = 'lea-error';
+        error.className = 'lchat-error';
         error.style.display = 'none';
 
         var actions = document.createElement('div');
-        actions.className = 'lea-actions';
+        actions.className = 'lchat-actions';
         var startBtn = document.createElement('button');
         startBtn.type = 'button';
-        startBtn.className = 'lea-btn-primary';
+        startBtn.className = 'lchat-btn-primary';
         startBtn.textContent = 'Start chat';
         actions.appendChild(startBtn);
 
@@ -605,7 +617,7 @@
 
     LiveChatWidget.prototype._startChat = function (data) {
         var self = this;
-        this.chrome.body.innerHTML = '<p class="lea-question">Starting chat...</p>';
+        this.chrome.body.innerHTML = '<p class="lchat-question">Starting chat...</p>';
 
         fetch(this.apiBase + '/chat/start', {
             method: 'POST',
@@ -640,7 +652,7 @@
     };
 
     LiveChatWidget.prototype._renderStartFailure = function () {
-        this.chrome.body.innerHTML = '<div class="lea-fail"><p>Something went wrong starting the chat. Please try again, or call us directly.</p></div>';
+        this.chrome.body.innerHTML = '<div class="lchat-fail"><p>Something went wrong starting the chat. Please try again, or call us directly.</p></div>';
     };
 
     LiveChatWidget.prototype._renderOfflineForm = function () {
@@ -649,45 +661,45 @@
         body.innerHTML = '';
 
         var q = document.createElement('p');
-        q.className = 'lea-question';
+        q.className = 'lchat-question';
         q.textContent = (this.config && this.config.offline_message) || "We're offline right now \u2014 leave a message and we'll call you back.";
         body.appendChild(q);
 
         var nameInput = document.createElement('input');
         nameInput.type = 'text';
-        nameInput.className = 'lea-input';
+        nameInput.className = 'lchat-input';
         nameInput.placeholder = 'Your name';
 
         var phoneInput = document.createElement('input');
         phoneInput.type = 'tel';
-        phoneInput.className = 'lea-input';
+        phoneInput.className = 'lchat-input';
         phoneInput.placeholder = 'Phone (or email below)';
 
         var emailInput = document.createElement('input');
         emailInput.type = 'email';
-        emailInput.className = 'lea-input';
+        emailInput.className = 'lchat-input';
         emailInput.placeholder = 'Email (optional)';
 
         var messageInput = document.createElement('textarea');
-        messageInput.className = 'lea-textarea';
+        messageInput.className = 'lchat-textarea';
         messageInput.placeholder = 'What can we help with?';
 
         var honeypot = document.createElement('input');
         honeypot.type = 'text';
         honeypot.name = 'website';
-        honeypot.className = 'lea-hp';
+        honeypot.className = 'lchat-hp';
         honeypot.tabIndex = -1;
         honeypot.autocomplete = 'off';
 
         var error = document.createElement('div');
-        error.className = 'lea-error';
+        error.className = 'lchat-error';
         error.style.display = 'none';
 
         var actions = document.createElement('div');
-        actions.className = 'lea-actions';
+        actions.className = 'lchat-actions';
         var sendBtn = document.createElement('button');
         sendBtn.type = 'button';
-        sendBtn.className = 'lea-btn-primary';
+        sendBtn.className = 'lchat-btn-primary';
         sendBtn.textContent = 'Leave a message';
         actions.appendChild(sendBtn);
 
@@ -712,7 +724,7 @@
             // Offline -> an immediate Lead (not a chat conversation nobody
             // is watching) via the same public /api/leads endpoint the
             // plain contact form uses.
-            body.innerHTML = '<p class="lea-question">Sending...</p>';
+            body.innerHTML = '<p class="lchat-question">Sending...</p>';
 
             fetch(self.apiBase + '/leads', {
                 method: 'POST',
@@ -729,13 +741,13 @@
                 .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
                 .then(function (result) {
                     if (result.ok && result.data.success) {
-                        body.innerHTML = '<div class="lea-success"><p>' + escapeHtml(result.data.message) + '</p></div>';
+                        body.innerHTML = '<div class="lchat-success"><p>' + escapeHtml(result.data.message) + '</p></div>';
                     } else {
-                        body.innerHTML = '<div class="lea-fail"><p>Something went wrong sending your message. Please try again shortly.</p></div>';
+                        body.innerHTML = '<div class="lchat-fail"><p>Something went wrong sending your message. Please try again shortly.</p></div>';
                     }
                 })
                 .catch(function () {
-                    body.innerHTML = '<div class="lea-fail"><p>Something went wrong sending your message. Please try again shortly.</p></div>';
+                    body.innerHTML = '<div class="lchat-fail"><p>Something went wrong sending your message. Please try again shortly.</p></div>';
                 });
         });
     };
@@ -746,22 +758,22 @@
         var self = this;
         var body = this.chrome.body;
         body.innerHTML =
-            '<div class="lea-messages" aria-live="polite"></div>' +
-            '<div class="lea-start-new"><button type="button" class="lea-link-btn">Start new chat</button></div>' +
-            '<form class="lea-reply-form">' +
-                '<textarea class="lea-textarea lea-reply-textarea" placeholder="Type a message..." aria-label="Message"></textarea>' +
-                '<button type="submit" class="lea-btn-primary" aria-label="Send">&#10148;</button>' +
+            '<div class="lchat-messages" aria-live="polite"></div>' +
+            '<div class="lchat-start-new"><button type="button" class="lchat-link-btn">Start new chat</button></div>' +
+            '<form class="lchat-reply-form">' +
+                '<textarea class="lchat-textarea lchat-reply-textarea" placeholder="Type a message..." aria-label="Message"></textarea>' +
+                '<button type="submit" class="lchat-btn-primary" aria-label="Send">&#10148;</button>' +
             '</form>';
 
-        this.messagesEl = body.querySelector('.lea-messages');
+        this.messagesEl = body.querySelector('.lchat-messages');
 
-        body.querySelector('.lea-link-btn').addEventListener('click', function () {
+        body.querySelector('.lchat-link-btn').addEventListener('click', function () {
             if (!window.confirm('Start a new chat? This will end your current conversation.')) return;
             self._resetState();
             self._renderGreetingView();
         });
 
-        var form = body.querySelector('.lea-reply-form');
+        var form = body.querySelector('.lchat-reply-form');
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             var textarea = form.querySelector('textarea');
@@ -784,9 +796,9 @@
         if (!this.messagesEl) return;
 
         var bubble = document.createElement('div');
-        bubble.className = 'lea-bubble lea-bubble-' + message.sender_type;
+        bubble.className = 'lchat-bubble lchat-bubble-' + message.sender_type;
         var text = escapeHtml(message.body).replace(/\n/g, '<br>');
-        bubble.innerHTML = text + (message.from ? '<span class="lea-bubble-meta">' + escapeHtml(message.from) + '</span>' : '');
+        bubble.innerHTML = text + (message.from ? '<span class="lchat-bubble-meta">' + escapeHtml(message.from) + '</span>' : '');
         this.messagesEl.appendChild(bubble);
         this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
     };

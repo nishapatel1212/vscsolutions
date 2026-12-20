@@ -1,108 +1,181 @@
 /*
  * lead-assistant-widget.css
- * Self-contained styling for the embeddable lead-capture widget — copies
- * the brand navy/gold tokens from admin.css's :root (rather than importing
- * admin.css itself, since this file may be embedded on a different site's
- * origin/stylesheet context). Everything is namespaced under .lea-widget
- * to avoid colliding with the host site's own CSS.
+ * Self-contained styling for the embeddable lead-capture / live-chat
+ * widget — copies the brand navy/gold tokens rather than importing
+ * admin.css (this file is embedded on a different site's origin). Every
+ * selector is prefixed .lchat-* and scoped under .lchat-widget so a host
+ * theme/page-builder (Elementor, etc.) can never target our elements by
+ * accident, and a hard reset on buttons/inputs/links inside the widget
+ * stops the host theme's own global button/input styles from leaking in.
  */
 
-.lea-widget {
-    --lea-navy: #1B2B6B;
-    --lea-navy-deep: #0F1B47;
-    --lea-gold: #F5A623;
-    --lea-gold-dark: #E89A13;
-    --lea-text: #1f2430;
-    --lea-muted: #6b7280;
-    --lea-border: #e5e7eb;
-    --lea-bg: #ffffff;
-    --lea-online: #2fae5c;
-    --lea-offset-bottom: 20px;
+.lchat-widget {
+    --lchat-navy: #1B2B6B;
+    --lchat-navy-deep: #0F1B47;
+    --lchat-gold: #F5A623;
+    --lchat-gold-dark: #E89A13;
+    --lchat-red: #c0392b;
+    --lchat-text: #1f2430;
+    --lchat-muted: #6b7280;
+    --lchat-border: #e5e7eb;
+    --lchat-bg: #ffffff;
+    --lchat-online: #2fae5c;
+    --lchat-offset-bottom: 20px;
 
     position: fixed;
-    bottom: var(--lea-offset-bottom);
+    bottom: var(--lchat-offset-bottom);
     right: 20px;
     z-index: 999999;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 14px;
     line-height: 1.4;
     box-sizing: border-box;
+    text-align: left;
 }
 
-.lea-widget *,
-.lea-widget *::before,
-.lea-widget *::after {
+.lchat-widget *,
+.lchat-widget *::before,
+.lchat-widget *::after {
     box-sizing: border-box;
 }
 
-.lea-launcher {
+/* Hard reset so a host theme's global button/input/link styles (Elementor,
+   WP theme CSS, etc.) can't leak into the widget — we re-apply every
+   property each element actually needs below. */
+.lchat-widget button,
+.lchat-widget input,
+.lchat-widget textarea,
+.lchat-widget a {
+    all: unset;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--lchat-text);
+}
+
+.lchat-widget button,
+.lchat-widget a {
+    cursor: pointer;
+}
+
+.lchat-widget svg {
+    display: block;
+}
+
+/* ---- Launcher ---- */
+
+.lchat-launcher-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.lchat-launcher-label {
+    background: var(--lchat-navy);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(15, 27, 71, 0.25);
+}
+
+.lchat-launcher {
     width: 56px;
     height: 56px;
+    flex-shrink: 0;
     border-radius: 50%;
-    background: var(--lea-navy);
-    color: #fff;
-    border: none;
-    cursor: pointer;
+    background: var(--lchat-gold);
     box-shadow: 0 6px 16px rgba(15, 27, 71, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 24px;
+    transition: background-color 0.15s ease;
 }
 
-.lea-launcher:hover {
-    background: var(--lea-navy-deep);
+.lchat-launcher:hover,
+.lchat-launcher:focus-visible {
+    background: var(--lchat-gold-dark);
 }
 
-.lea-panel {
+.lchat-launcher svg {
+    width: 26px;
+    height: 26px;
+    color: var(--lchat-navy);
+}
+
+/* Desktop tooltip label hidden on touch/small screens and while open */
+@media (max-width: 480px) {
+    .lchat-launcher-label {
+        display: none;
+    }
+}
+
+.lchat-widget.lchat-open .lchat-launcher-label {
+    display: none;
+}
+
+/* ---- Panel ---- */
+
+.lchat-panel {
     display: none;
     position: absolute;
     bottom: 68px;
     right: 0;
-    width: 320px;
+    width: 360px;
     max-width: calc(100vw - 32px);
-    max-height: 480px;
-    background: var(--lea-bg);
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    max-height: 70vh;
+    background: var(--lchat-bg);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15, 27, 71, 0.22);
     overflow: hidden;
     flex-direction: column;
 }
 
-.lea-widget.lea-open .lea-panel {
+.lchat-widget.lchat-open .lchat-panel {
     display: flex;
 }
 
-.lea-header {
-    background: var(--lea-navy);
+.lchat-header {
+    background: var(--lchat-navy);
     color: #fff;
-    padding: 12px 16px;
+    padding: 12px 14px 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-shrink: 0;
 }
 
-.lea-header-identity {
+.lchat-header-identity {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 }
 
-.lea-header-logo {
-    width: 32px;
-    height: 32px;
+.lchat-header-logo {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
     border-radius: 50%;
-    object-fit: cover;
     background: #fff;
+    padding: 4px;
+    object-fit: contain;
 }
 
-.lea-header-name {
+.lchat-header-name {
     display: block;
     font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.lea-header-status {
+.lchat-header-status {
     display: flex;
     align-items: center;
     gap: 5px;
@@ -110,129 +183,149 @@
     opacity: 0.85;
 }
 
-.lea-status-dot {
+.lchat-status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
     display: inline-block;
 }
 
-.lea-status-dot.lea-status-online {
-    background: var(--lea-online);
+.lchat-status-dot.lchat-status-online {
+    background: var(--lchat-online);
 }
 
-.lea-status-dot.lea-status-offline {
+.lchat-status-dot.lchat-status-offline {
     background: #9aa0a6;
 }
 
-.lea-close {
-    background: none;
-    border: none;
-    color: #fff;
-    opacity: 0.8;
-    cursor: pointer;
-    font-size: 18px;
-    line-height: 1;
+.lchat-close {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    opacity: 0.85;
 }
 
-.lea-close:hover {
+.lchat-close:hover,
+.lchat-close:focus-visible {
     opacity: 1;
+    background: rgba(255, 255, 255, 0.12);
 }
 
-.lea-body {
+.lchat-close svg {
+    width: 18px;
+    height: 18px;
+    color: #fff;
+}
+
+.lchat-body {
     padding: 16px;
     overflow-y: auto;
     flex: 1;
+    display: flex;
+    flex-direction: column;
 }
 
-.lea-question {
-    color: var(--lea-text);
+.lchat-question {
+    color: var(--lchat-text);
     margin: 0 0 10px;
     font-weight: 600;
 }
 
-.lea-input,
-.lea-textarea {
+.lchat-input,
+.lchat-textarea {
+    display: block;
     width: 100%;
-    border: 1px solid var(--lea-border);
+    border: 1px solid var(--lchat-border);
     border-radius: 8px;
     padding: 9px 11px;
     font-size: 14px;
-    color: var(--lea-text);
+    color: var(--lchat-text);
     margin-bottom: 10px;
+    background: #fff;
 }
 
-.lea-textarea {
+.lchat-input::placeholder,
+.lchat-textarea::placeholder {
+    color: var(--lchat-muted);
+}
+
+.lchat-textarea {
     resize: vertical;
     min-height: 70px;
 }
 
-.lea-choice-row {
+.lchat-choice-row {
     display: flex;
     gap: 8px;
     margin-bottom: 10px;
 }
 
-.lea-choice-btn {
+.lchat-choice-btn {
     flex: 1;
-    border: 1px solid var(--lea-border);
+    text-align: center;
+    border: 1px solid var(--lchat-border);
     background: #fff;
     border-radius: 8px;
     padding: 9px 8px;
-    cursor: pointer;
-    color: var(--lea-text);
 }
 
-.lea-choice-btn:hover {
-    border-color: var(--lea-navy);
-    color: var(--lea-navy);
+.lchat-choice-btn:hover,
+.lchat-choice-btn:focus-visible {
+    border-color: var(--lchat-navy);
+    color: var(--lchat-navy);
 }
 
-.lea-error {
-    color: #c0392b;
+.lchat-error {
+    color: var(--lchat-red);
     font-size: 13px;
     margin: -4px 0 10px;
 }
 
-.lea-actions {
+.lchat-actions {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
 }
 
-.lea-btn-primary {
-    background: var(--lea-gold);
+.lchat-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--lchat-gold);
     color: #1f2430;
-    border: none;
     border-radius: 8px;
     padding: 9px 16px;
     font-weight: 600;
-    cursor: pointer;
 }
 
-.lea-btn-primary:hover {
-    background: var(--lea-gold-dark);
+.lchat-btn-primary:hover,
+.lchat-btn-primary:focus-visible {
+    background: var(--lchat-gold-dark);
 }
 
-.lea-btn-primary:disabled {
+.lchat-btn-primary:disabled {
     opacity: 0.6;
     cursor: default;
 }
 
-.lea-success,
-.lea-fail {
+.lchat-success,
+.lchat-fail {
     text-align: center;
     padding: 12px 4px;
 }
 
-.lea-success p,
-.lea-fail p {
-    color: var(--lea-text);
+.lchat-success p,
+.lchat-fail p {
+    color: var(--lchat-text);
     margin: 0;
 }
 
 /* Honeypot — always hidden, never shown to a real visitor */
-.lea-hp {
+.lchat-hp {
     position: absolute;
     left: -9999px;
     width: 1px;
@@ -240,32 +333,53 @@
     overflow: hidden;
 }
 
-/* Quick-reply chips (live chat greeting screen) */
-.lea-chip-row {
+/* ---- Quick-reply chips (live chat greeting screen) ---- */
+
+.lchat-chip-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 }
 
-.lea-chip {
-    display: inline-block;
-    border: 1px solid var(--lea-navy);
+.lchat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    border: 1px solid var(--lchat-navy);
     background: #fff;
-    color: var(--lea-navy);
+    color: var(--lchat-navy);
     border-radius: 999px;
     padding: 8px 14px;
     font-size: 13px;
-    cursor: pointer;
-    text-decoration: none;
+    line-height: 1.2;
 }
 
-.lea-chip:hover {
-    background: var(--lea-navy);
+.lchat-chip:hover,
+.lchat-chip:focus-visible {
+    background: var(--lchat-navy);
     color: #fff;
 }
 
-/* Live chat thread — lea-body already supplies horizontal padding */
-.lea-messages {
+.lchat-chip svg {
+    width: 14px;
+    height: 14px;
+}
+
+.lchat-chip-urgent {
+    border-color: var(--lchat-red);
+    color: var(--lchat-red);
+}
+
+.lchat-chip-urgent:hover,
+.lchat-chip-urgent:focus-visible {
+    background: var(--lchat-red);
+    color: #fff;
+}
+
+/* ---- Live chat thread ---- */
+
+.lchat-messages {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -273,87 +387,77 @@
     flex: 1;
 }
 
-.lea-bubble {
+.lchat-bubble {
     max-width: 80%;
     padding: 8px 12px;
     border-radius: 12px;
     font-size: 14px;
 }
 
-.lea-bubble-visitor {
+.lchat-bubble-visitor {
     align-self: flex-end;
-    background: var(--lea-gold);
+    background: var(--lchat-gold);
     color: #1f2430;
 }
 
-.lea-bubble-staff {
+.lchat-bubble-staff {
     align-self: flex-start;
     background: #f1f3f6;
-    color: var(--lea-text);
+    color: var(--lchat-text);
 }
 
-.lea-bubble-system {
+.lchat-bubble-system {
     align-self: center;
     background: transparent;
-    color: var(--lea-muted);
+    color: var(--lchat-muted);
     font-style: italic;
     font-size: 12px;
 }
 
-.lea-bubble-meta {
+.lchat-bubble-meta {
     display: block;
     font-size: 10px;
     opacity: 0.7;
     margin-top: 2px;
 }
 
-.lea-start-new {
+.lchat-start-new {
     text-align: center;
     padding: 4px 0;
 }
 
-.lea-link-btn {
-    background: none;
-    border: none;
-    color: var(--lea-muted);
+.lchat-link-btn {
+    color: var(--lchat-muted);
     font-size: 12px;
     text-decoration: underline;
-    cursor: pointer;
-    padding: 0;
 }
 
-.lea-reply-form {
+.lchat-reply-form {
     display: flex;
     gap: 8px;
     padding: 10px 0 0;
-    border-top: 1px solid var(--lea-border);
+    border-top: 1px solid var(--lchat-border);
     flex-shrink: 0;
 }
 
-.lea-reply-textarea {
+.lchat-reply-textarea {
     margin-bottom: 0 !important;
     min-height: 38px;
     max-height: 90px;
     resize: none;
 }
 
-.lea-reply-form .lea-btn-primary {
+.lchat-reply-form .lchat-btn-primary {
     padding: 0 16px;
-}
-
-/* Body needs to flex-shrink for the chat view (header + messages + reply) to size correctly */
-.lea-body {
-    display: flex;
-    flex-direction: column;
 }
 
 /* Full-screen panel on small screens */
 @media (max-width: 480px) {
-    .lea-widget {
+    .lchat-widget {
         right: 12px;
     }
 
-    .lea-widget.lea-open .lea-panel {
+    .lchat-widget.lchat-open .lchat-panel {
         position: fixed;
         top: 0;
         left: 0;
@@ -365,16 +469,16 @@
         border-radius: 0;
     }
 
-    .lea-launcher {
-        right: 0;
+    .lchat-launcher-wrap {
+        justify-content: flex-end;
     }
 }
 
 /* Focus visibility for keyboard users */
-.lea-widget button:focus-visible,
-.lea-widget input:focus-visible,
-.lea-widget textarea:focus-visible,
-.lea-widget a:focus-visible {
-    outline: 2px solid var(--lea-gold);
+.lchat-widget button:focus-visible,
+.lchat-widget input:focus-visible,
+.lchat-widget textarea:focus-visible,
+.lchat-widget a:focus-visible {
+    outline: 2px solid var(--lchat-gold);
     outline-offset: 2px;
 }
