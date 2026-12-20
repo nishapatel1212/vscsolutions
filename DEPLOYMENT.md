@@ -145,10 +145,13 @@ otherwise (visible on the System Health page).
   or `php artisan queue:failed` periodically, don't assume silence means
   success.
 
-**Scheduler** — `notifications:send-due`, the daily backup, and the health
-heartbeat all run off Laravel's scheduler, which needs exactly one cron
-entry (same one line regardless of how many `$schedule->command(...)`
-calls exist in `app/Console/Kernel.php`):
+**Scheduler** — `notifications:send-due`, `workflows:process-due`,
+`chat:handover-due`, the daily backup, and the health heartbeat all run off
+Laravel's scheduler, which needs exactly one cron entry (same one line
+regardless of how many `$schedule->command(...)` calls exist in
+`app/Console/Kernel.php`) — this is also what makes live chat work on
+shared hosting with no long-running process: `chat:handover-due` runs every
+minute off this same cron, not a dedicated worker:
 ```
 * * * * * cd /path/to/this/client && php artisan schedule:run >> /dev/null 2>&1
 ```
@@ -212,30 +215,68 @@ System Health as a super-admin and confirm the scheduler isn't stale, the
 queue has no backlog and no failures, a backup has run, and the driver/env
 values shown match what you expect for this client.
 
-## Lead-capture widget
+## Live chat widget (and the old lead-capture mode)
 
-An embeddable, rule-based (scripted Q&A, no LLM) chat widget that posts to
-the existing public `POST /api/leads` endpoint — the same endpoint the
-marketing site's contact form already uses. It isn't part of this repo's
-own pages; it's two static assets meant to be dropped into the marketing
-site (a separate project):
+An embeddable widget — two static assets
+(`public/js/lead-assistant-widget.js` + `public/css/lead-assistant-widget.css`)
+meant to be dropped into the marketing site (a separate project, not part
+of this repo). It has two modes:
+
+- **`data-mode="live"` (default, recommended)** — a real live chat over
+  HTTP polling (no WebSockets — this app targets Hostinger shared hosting,
+  which can't run a long-lived Reverb/Pusher process). Talks to the public
+  `/api/chat/*` endpoints (`PublicChatController`). Unanswered chats are
+  automatically handed over to a Lead by the `chat:handover-due` scheduled
+  command — see the go-live checklist's "Scheduler" section above and
+  `project-overview.md`'s Live Chat section.
+- **`data-mode="lead"`** — the original rule-based (scripted Q&A, no LLM)
+  flow that posts straight to `POST /api/leads`, for a client who doesn't
+  want live chat at all.
+
+Embed with:
 
 ```html
 <link rel="stylesheet" href="https://<this-app-domain>/css/lead-assistant-widget.css">
-<script src="https://<this-app-domain>/js/lead-assistant-widget.js"></script>
-<script>
-  LeadAssistantWidget.init({
-    apiUrl: 'https://<this-app-domain>/api/leads'
-  });
-</script>
+<script src="https://<this-app-domain>/js/lead-assistant-widget.js"
+        data-api="https://<this-app-domain>/api"
+        data-mode="live"
+        data-offset-bottom="96"
+        defer></script>
 ```
 
-`api/*` already has CORS enabled (`config/cors.php`), so this works even
-when the marketing site is on a different domain than this app. A lead
-submitted this way carries `source = 'lead_assistant_widget'` so it's
-distinguishable from the plain contact form in the Leads list, and
-automatically kicks off any enabled `lead_created` Workflow (Settings >
-Workflows) — see `project-overview.md`'s Workflow Automation section.
+- `data-api` — this app's API base (no trailing `/leads` or `/chat`).
+- `data-offset-bottom` — pixels to lift the launcher off the bottom edge,
+  so it sits above another fixed bottom-right element the marketing site
+  already has (e.g. a WhatsApp "Click to Chat" button). Default `96`.
+
+No second inline `<script>` block is needed — the widget auto-initializes
+from the tag's own `data-*` attributes. `LeadAssistantWidget.init({...})`
+is still available for manual setup (e.g. the old `{ apiUrl, source }`
+shape for `mode: 'lead'`) if you don't want auto-init.
+
+**CORS**: set `CHAT_ALLOWED_ORIGINS` in `.env` to a comma-separated list of
+the marketing site's domain(s) once you know them — this locks down
+`config/cors.php`'s `allowed_origins` for `api/*` (Laravel's CORS
+middleware can't be scoped to `api/chat/*` alone; see the comment in that
+file). Leaving it unset keeps the previous wildcard behaviour.
+
+**Switching to a real-time backend later**: the widget and
+`ChatInboxController` only ever talk HTTP (start/send/poll) — nothing
+assumes polling specifically except the interval timers in
+`lead-assistant-widget.js`/`live-chat.js` and the `App\Contracts\ChatBroadcaster`
+binding in `AppServiceProvider`. To add Reverb/Pusher once you have a VPS
+or a host that supports a long-running process: implement a
+`ReverbBroadcaster` that pushes each message over a socket in addition to
+what `PollingBroadcaster` already does, bind it via `CHAT_BROADCASTER=reverb`
+(`config/chat.php`), and update the two JS files to subscribe to the socket
+instead of (or alongside) polling. The database schema and all server-side
+logic need no changes.
+
+A lead created by the widget's `lead` mode, or by chat handover, carries a
+distinguishing `source` (`lead_assistant_widget` / `lead_assistant_widget_offline`
+/ `website_live_chat`) in the Leads list, and automatically kicks off any
+enabled `lead_created` Workflow (Settings > Workflows) — see
+`project-overview.md`'s Workflow Automation section.
 
 ## Why this architecture, not a single shared multi-tenant app
 
