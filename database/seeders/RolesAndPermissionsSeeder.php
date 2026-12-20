@@ -27,6 +27,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-email-templates',
             'manage-sms-templates',
             'manage-settings',
+            'manage-live-chat',
         ];
 
         foreach ($permissions as $permission) {
@@ -43,6 +44,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-jobs',
             'manage-safety-checks',
             'manage-certificates',
+            'manage-live-chat',
         ]);
     }
 }

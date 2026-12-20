@@ -27,9 +27,21 @@ class CompanySetting extends Model
         'payment_reference_note',
         'default_payment_terms_days',
         'quote_valid_days',
+        'chat_enabled',
+        'chat_hours',
+        'chat_greeting',
+        'chat_offline_message',
+        'chat_handover_minutes',
+        'chat_alert_channel',
         'logo_path',
         'logo_dark_path',
         'favicon_path',
+    ];
+
+    protected $casts = [
+        'chat_enabled' => 'boolean',
+        'chat_hours' => 'array',
+        'chat_handover_minutes' => 'integer',
     ];
 
     const CACHE_KEY = 'company_settings.current';
