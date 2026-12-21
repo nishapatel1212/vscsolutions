@@ -5,8 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\WorkflowRun;
-use App\Services\JobClassifier;
-use App\Services\Notifications\WorkflowEngine;
+use App\Services\LeadIntakeService;
 use Illuminate\Http\Request;
 
 class LeadController extends Controller
@@ -41,16 +40,15 @@ class LeadController extends Controller
             ], 422);
         }
 
-        $lead = Lead::create([
+        $result = app(LeadIntakeService::class)->ingest([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
             'message' => $request->message,
             'source' => $request->source ?? 'website',
-            'job_type' => $this->classifyJobType($request->message),
         ]);
 
-        app(WorkflowEngine::class)->startAllFor('lead_created', $lead);
+        $lead = $result['lead'];
 
         return response()->json([
             'success' => true,
@@ -123,10 +121,5 @@ class LeadController extends Controller
         Lead::findOrFail($id)->delete();
 
         return redirect()->route('leads.index')->with('success', 'Lead deleted.');
-    }
-
-    private function classifyJobType(string $description): ?string
-    {
-        return app(JobClassifier::class)->classify($description);
     }
 }

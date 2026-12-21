@@ -125,6 +125,8 @@ class PublicChatController extends Controller
         return response()->json([
             'success' => true,
             'status' => $conversation->status,
+            'expired' => $this->chat->isSessionExpired($conversation),
+            'last_message_at' => optional($conversation->last_message_at)->toIso8601String(),
             'messages' => $messages->map(fn ($m) => $this->serializeMessage($m)),
         ]);
     }

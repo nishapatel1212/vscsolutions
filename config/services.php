@@ -31,4 +31,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Shared secret the marketing site's server (e.g. MetForm on WordPress,
+    // which can't call /api/leads directly from the browser) sends as the
+    // X-Lead-Api-Key header on POST /api/leads/webhook. See
+    // LeadWebhookController.
+    'lead_webhook' => [
+        'key' => env('LEAD_WEBHOOK_KEY'),
+    ],
+
 ];

@@ -110,6 +110,27 @@ class ChatService
         return $now->between($open, $close);
     }
 
+    /**
+     * A conversation with no new activity for chat_session_hours (default
+     * 24) is treated by the widget as stale: it starts a fresh conversation
+     * on next open instead of reloading this one. The conversation itself
+     * is never deleted or closed by this — it just stops being "current"
+     * for the returning visitor. See PublicChatController::messages().
+     */
+    public function isSessionExpired(ChatConversation $conversation, ?Carbon $now = null): bool
+    {
+        $last = $conversation->last_message_at ?? $conversation->created_at;
+
+        if (!$last) {
+            return false;
+        }
+
+        $hours = (int) company('chat_session_hours', 24);
+        $now = $now ?? now();
+
+        return $last->lt($now->clone()->subHours($hours));
+    }
+
     public function isWithinQuietHours(?Carbon $now = null): bool
     {
         $now = ($now ?? now())->clone()->timezone(self::TIMEZONE);

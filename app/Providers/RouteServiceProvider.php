@@ -44,6 +44,12 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by($request->route('token') ?: $request->ip());
         });
 
+        // Server-to-server lead webhook — a single sending server (the
+        // marketing site's host), so IP is a fine key.
+        RateLimiter::for('lead-webhook', function (Request $request) {
+            return Limit::perMinute(30)->by($request->ip());
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

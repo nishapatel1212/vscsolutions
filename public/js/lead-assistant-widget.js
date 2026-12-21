@@ -458,11 +458,83 @@
 
     LiveChatWidget.prototype._onOpen = function () {
         if (this.state.visitorToken) {
-            this._renderChatView();
-            this._startPolling(POLL_OPEN_MS);
+            this._resumeOrStartFresh();
         } else if (!this.chrome.body.innerHTML) {
             this._renderGreetingView();
         }
+    };
+
+    /**
+     * Called when reopening the widget with a stored visitor_token. Checks
+     * the conversation's current state before reloading it, rather than
+     * assuming it's still the same chat the visitor left:
+     *  - staff closed it -> "this chat has ended" + Start new chat, token cleared.
+     *  - no activity for chat_session_hours (server-computed `expired`) ->
+     *    silently start fresh, as if this were a brand new visitor.
+     *  - token no longer found (e.g. deleted) -> same as expired.
+     *  - otherwise -> resume exactly as before.
+     * A network error here resumes the old thread optimistically rather
+     * than losing it — polling will pick up anything missed.
+     */
+    LiveChatWidget.prototype._resumeOrStartFresh = function () {
+        var self = this;
+        var token = this.state.visitorToken;
+
+        this.chrome.body.innerHTML = '<p class="lchat-question">Loading...</p>';
+
+        fetch(this.apiBase + '/chat/' + token + '/messages', { headers: { Accept: 'application/json' } })
+            .then(function (res) {
+                if (res.status === 404) return { success: false, notFound: true };
+                return res.ok ? res.json() : { success: false };
+            })
+            .then(function (data) {
+                if (!data || !data.success) {
+                    self._resetState();
+                    self._renderGreetingView();
+                    return;
+                }
+
+                if (data.status === 'closed') {
+                    self._resetState();
+                    self._renderEndedView();
+                    return;
+                }
+
+                if (data.expired) {
+                    self._resetState();
+                    self._renderGreetingView();
+                    return;
+                }
+
+                self._renderChatView();
+                (data.messages || []).forEach(function (m) {
+                    self._appendMessage(m);
+                    self.lastMessageId = Math.max(self.lastMessageId, m.id);
+                });
+                self._startPolling(POLL_OPEN_MS);
+            })
+            .catch(function () {
+                self._renderChatView();
+                self._startPolling(POLL_OPEN_MS);
+            });
+    };
+
+    /**
+     * Shown when polling (or the resume check above) discovers staff have
+     * closed the conversation. The visitor_token is already cleared by the
+     * caller before this renders — "Start new chat" just shows a fresh
+     * greeting, same as any new visitor.
+     */
+    LiveChatWidget.prototype._renderEndedView = function () {
+        var self = this;
+        var body = this.chrome.body;
+        body.innerHTML =
+            '<div class="lchat-success"><p>This chat has ended.</p></div>' +
+            '<div class="lchat-start-new"><button type="button" class="lchat-btn-primary">Start new chat</button></div>';
+
+        body.querySelector('.lchat-btn-primary').addEventListener('click', function () {
+            self._renderGreetingView();
+        });
     };
 
     LiveChatWidget.prototype._onClose = function () {
@@ -842,9 +914,30 @@
         var url = this.apiBase + '/chat/' + this.state.visitorToken + '/messages' + (this.lastMessageId ? '?after=' + this.lastMessageId : '');
 
         fetch(url, { headers: { Accept: 'application/json' } })
-            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (res) {
+                if (res.status === 404) return { success: false, notFound: true };
+                return res.ok ? res.json() : null;
+            })
             .then(function (data) {
-                if (!data || !data.success) return;
+                if (!data) return;
+
+                // Token no longer resolves (e.g. the conversation was
+                // removed) — same graceful handling as "closed", minus the
+                // ended-chat message since there's nothing to say goodbye to.
+                if (data.notFound || !data.success) {
+                    self._resetState();
+                    self._renderGreetingView();
+                    return;
+                }
+
+                // Staff closed the conversation while this tab was still
+                // open on it — stop polling and show the ended state
+                // instead of silently going quiet.
+                if (data.status === 'closed') {
+                    self._resetState();
+                    self._renderEndedView();
+                    return;
+                }
 
                 data.messages.forEach(function (m) {
                     // Don't re-render the optimistic echo of our own just-sent message.

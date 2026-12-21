@@ -27,6 +27,7 @@ class ChatSettingsController extends Controller
             'chat_offline_message' => 'nullable|string|max:255',
             'chat_handover_minutes' => 'required|integer|min:1|max:120',
             'chat_alert_channel' => 'required|in:sms,email,both',
+            'chat_session_hours' => 'required|integer|min:1|max:720',
             'hours' => 'nullable|array',
             'hours.*.enabled' => 'nullable|boolean',
             'hours.*.open' => 'nullable|date_format:H:i',
@@ -60,6 +61,7 @@ class ChatSettingsController extends Controller
             'chat_offline_message' => $request->chat_offline_message,
             'chat_handover_minutes' => $request->chat_handover_minutes,
             'chat_alert_channel' => $request->chat_alert_channel,
+            'chat_session_hours' => $request->chat_session_hours,
         ];
 
         if ($company->exists) {

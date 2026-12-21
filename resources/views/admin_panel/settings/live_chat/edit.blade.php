@@ -69,6 +69,11 @@
                         <option value="both" {{ old('chat_alert_channel', $company->chat_alert_channel) == 'both' ? 'selected' : '' }}>Both</option>
                     </select>
                 </div>
+                <div class="col-md-6">
+                    <label class="form-label">Start a new chat after (hours of inactivity)</label>
+                    <input type="number" min="1" max="720" name="chat_session_hours" class="form-control" value="{{ old('chat_session_hours', $company->chat_session_hours ?? 24) }}" required>
+                    <div class="form-text">A returning visitor with no new messages for this long gets a fresh chat on their next visit instead of the old thread reloading. The old conversation stays in the CRM either way.</div>
+                </div>
             </div>
         </div>
     </div>

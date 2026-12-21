@@ -18,6 +18,8 @@ class Lead extends Model
         'message',
         'job_type',
         'source',
+        'source_url',
+        'external_id',
         'status',
     ];
 

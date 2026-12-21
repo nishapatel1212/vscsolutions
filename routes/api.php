@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LeadWebhookController;
 use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Http\Request;
@@ -23,6 +24,11 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Public endpoint for the website's contact form (latinelectrical.com.au).
 Route::middleware('throttle:10,1')->post('/leads', [LeadController::class, 'store']);
+
+// Server-to-server lead intake for a form plugin that can't post to /api/leads
+// directly from the browser (e.g. WordPress MetForm's webhook action). No CORS
+// needed — authenticated by the X-Lead-Api-Key header instead (LeadWebhookController).
+Route::middleware('throttle:lead-webhook')->post('/leads/webhook', [LeadWebhookController::class, 'store']);
 
 // Stripe webhook — verifies its own signature (see StripeWebhookController), stateless like the rest of this file (no CSRF).
 Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle']);

@@ -297,6 +297,22 @@ for manual setup (e.g. the old `{ apiUrl, source }` shape for
 and embed `lead-assistant-widget.js`/`.css` directly — just be aware that
 means taking on the cache-busting problem above yourself.
 
+**Conversation lifetime**: a returning visitor's `visitor_token` stays
+valid in `localStorage` indefinitely, but the widget doesn't always resume
+the same thread with it — `GET /api/chat/{token}/messages` tells it
+whether to:
+- show **"This chat has ended" + Start new chat** (staff closed it in the
+  inbox) and clear the stored token, or
+- **quietly start a fresh conversation** if there's been no activity for
+  `chat_session_hours` (Settings → Live Chat, default 24) — the old
+  conversation isn't deleted, it just stops being "current" for that
+  visitor, or
+- resume exactly as before, otherwise.
+
+This is only checked when the widget (re)opens and on each poll tick — an
+already-open chat is never force-ended mid-session just because the
+session-hours clock ticked over while the visitor was mid-conversation.
+
 **CORS**: set `CHAT_ALLOWED_ORIGINS` in `.env` to a comma-separated list of
 the marketing site's domain(s) once you know them — this locks down
 `config/cors.php`'s `allowed_origins` for `api/*` (Laravel's CORS
@@ -320,6 +336,56 @@ distinguishing `source` (`lead_assistant_widget` / `lead_assistant_widget_offlin
 / `website_live_chat`) in the Leads list, and automatically kicks off any
 enabled `lead_created` Workflow (Settings > Workflows) — see
 `project-overview.md`'s Workflow Automation section.
+
+## Server-to-server lead webhook (MetForm, etc.)
+
+If the marketing site's contact form is a WordPress plugin that can only
+submit server-side — MetForm's "webhook" action is the motivating case,
+but this applies to anything that posts from the server rather than the
+visitor's browser — it can't call `POST /api/leads` the way the plain
+contact form or the chat widget do, since that endpoint only has
+CORS/honeypot protection, both of which assume a real browser is in the
+loop. Use `POST /api/leads/webhook` instead (`LeadWebhookController`).
+
+**Setup**:
+
+1. Generate a long random value and set it as `LEAD_WEBHOOK_KEY` in this
+   app's `.env`. Leaving it blank disables the webhook entirely — every
+   request gets a 401, by design, rather than silently accepting anything.
+2. Give that same value to whoever configures the form plugin, to send as
+   the `X-Lead-Api-Key` header.
+3. Point the plugin's webhook action at `https://<this-app-domain>/api/leads/webhook`,
+   method `POST`, JSON (or form-encoded — Laravel accepts either) body:
+
+   ```json
+   {
+     "name": "Jamie Visitor",
+     "phone": "0400 111 222",
+     "email": "jamie@example.com",
+     "subject": "Quote request",
+     "message": "Need a switchboard upgrade quoted.",
+     "source": "website_contact_form",
+     "source_url": "https://<marketing-site>/contact",
+     "external_id": "metform-submission-42"
+   }
+   ```
+
+   `name` is required; at least one of `phone`/`email` is required; every
+   other field is optional. `subject` and `message` are folded together
+   into the lead's `message` column. `source` defaults to
+   `website_contact_form` if omitted. `external_id` — if the plugin has
+   its own submission ID — makes retries safe: the same `external_id`
+   twice returns the existing lead (`{"lead_id": ..., "duplicate": true}`,
+   200) instead of creating a second one. Even without `external_id`, a
+   second submission with the same email or phone within 10 minutes gets
+   merged into the first lead's message rather than creating a duplicate
+   (`LeadIntakeService::DEDUPE_WINDOW_MINUTES`).
+
+A successful new lead is `201 {"lead_id": ..., "duplicate": false}` and
+runs the same classification and `lead_created` Workflow kickoff as every
+other lead-intake path. Throttled to 30/min per IP (`lead-webhook` rate
+limiter) — this is server-to-server traffic from one sending host, so IP
+is a reasonable key here unlike the visitor-facing endpoints.
 
 ## Converting MyISAM tables to InnoDB
 

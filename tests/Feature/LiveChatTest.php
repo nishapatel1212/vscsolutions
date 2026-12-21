@@ -46,6 +46,50 @@ class LiveChatTest extends TestCase
         $this->assertNotEmpty($response['widget_version']);
     }
 
+    public function test_messages_reports_closed_status_so_the_widget_can_end_the_chat(): void
+    {
+        $conversation = $this->startConversation();
+        $token = $conversation->visitor_token;
+
+        $conversation->update(['status' => 'closed']);
+
+        $poll = $this->getJson("/api/chat/{$token}/messages")->assertStatus(200)->json();
+
+        $this->assertSame('closed', $poll['status']);
+    }
+
+    public function test_messages_reports_expired_after_chat_session_hours_of_inactivity(): void
+    {
+        $conversation = $this->startConversation();
+        $token = $conversation->visitor_token;
+
+        $fresh = $this->getJson("/api/chat/{$token}/messages")->assertStatus(200)->json();
+        $this->assertFalse($fresh['expired']);
+        $this->assertNotNull($fresh['last_message_at']);
+
+        DB::table('chat_conversations')->where('id', $conversation->id)->update([
+            'last_message_at' => now()->subHours(25),
+        ]);
+
+        $stale = $this->getJson("/api/chat/{$token}/messages")->assertStatus(200)->json();
+        $this->assertTrue($stale['expired']);
+    }
+
+    public function test_chat_session_hours_setting_controls_the_expiry_window(): void
+    {
+        $conversation = $this->startConversation();
+        $token = $conversation->visitor_token;
+
+        DB::table('company_settings')->update(['chat_session_hours' => 1]);
+        DB::table('chat_conversations')->where('id', $conversation->id)->update([
+            'last_message_at' => now()->subMinutes(90),
+        ]);
+
+        $poll = $this->getJson("/api/chat/{$token}/messages")->assertStatus(200)->json();
+
+        $this->assertTrue($poll['expired']);
+    }
+
     public function test_start_send_and_poll_flow_works(): void
     {
         $start = $this->postJson('/api/chat/start', [
