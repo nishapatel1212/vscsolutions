@@ -41,6 +41,19 @@ class WorkerWebhookTest extends TestCase
         $this->assertSame(['mon', 'wed'], $worker->days_available);
     }
 
+    public function test_days_available_accepts_mixed_case_and_full_day_names(): void
+    {
+        $response = $this->post([
+            'name' => 'Sam Sparky',
+            'phone' => '0400111222',
+            'role' => 'electrician',
+            'days_available' => ['Tue', 'Thu'],
+        ])->assertStatus(201)->json();
+
+        $worker = Worker::findOrFail($response['id']);
+        $this->assertSame(['tue', 'thu'], $worker->days_available);
+    }
+
     public function test_missing_or_wrong_key_returns_401(): void
     {
         $this->post(['name' => 'Sam', 'phone' => '0400111222', 'role' => 'electrician'], 'wrong')->assertStatus(401);

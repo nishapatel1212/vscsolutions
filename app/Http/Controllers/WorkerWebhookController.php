@@ -20,11 +20,50 @@ class WorkerWebhookController extends Controller
     {
     }
 
+    /**
+     * Full day name (any case) -> the 3-letter lowercase form stored on
+     * Worker::days_available / matched against ServiceJobController's
+     * scheduled-weekday filter.
+     */
+    private const DAY_ALIASES = [
+        'mon' => 'mon', 'monday' => 'mon',
+        'tue' => 'tue', 'tues' => 'tue', 'tuesday' => 'tue',
+        'wed' => 'wed', 'weds' => 'wed', 'wednesday' => 'wed',
+        'thu' => 'thu', 'thur' => 'thu', 'thurs' => 'thu', 'thursday' => 'thu',
+        'fri' => 'fri', 'friday' => 'fri',
+        'sat' => 'sat', 'saturday' => 'sat',
+        'sun' => 'sun', 'sunday' => 'sun',
+    ];
+
+    /**
+     * Normalises days_available to lowercase 3-letter codes before
+     * validation, so the webhook accepts any case/short/full form
+     * ("Mon", "monday", "THURSDAY", ...) instead of rejecting anything
+     * that isn't already exactly "mon".."sun". Unrecognised values are
+     * left as-is so the existing `in:mon,...` rule still rejects them.
+     */
+    private function normaliseDaysAvailable(Request $request): void
+    {
+        if (!is_array($request->days_available)) {
+            return;
+        }
+
+        $normalised = array_map(function ($day) {
+            $key = strtolower(trim((string) $day));
+
+            return self::DAY_ALIASES[$key] ?? $day;
+        }, $request->days_available);
+
+        $request->merge(['days_available' => $normalised]);
+    }
+
     public function store(Request $request)
     {
         if (!$this->hasValidApiKey($request)) {
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 401);
         }
+
+        $this->normaliseDaysAvailable($request);
 
         $validated = validator($request->all(), [
             'name' => 'required|string|max:255',
