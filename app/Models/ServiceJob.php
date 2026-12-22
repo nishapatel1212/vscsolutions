@@ -35,4 +35,11 @@ class ServiceJob extends Model
     {
         return $this->belongsTo(Quote::class);
     }
+
+    public function workers()
+    {
+        return $this->belongsToMany(Worker::class, 'job_worker', 'job_id', 'worker_id')
+            ->withPivot(['date', 'start_time', 'hours', 'pay_rate', 'notes'])
+            ->withTimestamps();
+    }
 }

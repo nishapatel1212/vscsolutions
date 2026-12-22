@@ -28,6 +28,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-sms-templates',
             'manage-settings',
             'manage-live-chat',
+            'view-workers',
+            'manage-workers',
         ];
 
         foreach ($permissions as $permission) {

@@ -123,4 +123,95 @@
     </div>
 </form>
 
+@if($job->exists)
+<div class="panel mb-4">
+    <div class="panel-header">
+        <h5><i class="fas fa-user-hard-hat me-2"></i> Assigned Workers</h5>
+    </div>
+
+    <div class="p-4">
+        @if(session('success'))
+            <div class="alert-soft alert-success mb-3">{{ session('success') }}</div>
+        @endif
+
+        @php
+            $totalHours = $job->workers->sum('pivot.hours');
+            $totalCost = $job->workers->sum(fn($w) => ($w->pivot->hours ?? 0) * ($w->pivot->pay_rate ?? 0));
+        @endphp
+
+        @if($job->workers->isNotEmpty())
+            <table class="table table-sm mb-3">
+                <thead>
+                    <tr><th>Worker</th><th>Date</th><th>Start</th><th>Hours</th><th>Pay Rate</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach($job->workers as $worker)
+                        <tr>
+                            <td>{{ $worker->name }} <span class="text-muted">({{ str_replace('_', ' ', $worker->role) }})</span></td>
+                            <td>{{ \Carbon\Carbon::parse($worker->pivot->date)->format('d M Y') }}</td>
+                            <td>{{ $worker->pivot->start_time ? substr($worker->pivot->start_time, 0, 5) : '—' }}</td>
+                            <td>{{ $worker->pivot->hours ?? '—' }}</td>
+                            <td>{{ $worker->pivot->pay_rate ? '$' . number_format($worker->pivot->pay_rate, 2) : '—' }}</td>
+                            <td class="text-end">
+                                <form action="{{ route('jobs.unassignWorker', [$job->id, $worker->id]) }}" method="POST" onsubmit="return confirm('Remove this worker from the job?');">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn-icon" title="Remove"><i class="fas fa-times"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <p class="text-muted mb-3" style="font-size:13px;">
+                Total labour: <strong>{{ $totalHours }}</strong> hour(s)
+                @if($totalCost > 0) — <strong>${{ number_format($totalCost, 2) }}</strong> @endif
+            </p>
+        @else
+            <p class="text-muted">No workers assigned yet.</p>
+        @endif
+
+        <form action="{{ route('jobs.assignWorker', $job->id) }}" method="POST" class="row g-2 align-items-end">
+            @csrf
+            <div class="col-md-3">
+                <label class="form-label">Worker</label>
+                <select name="worker_id" class="form-control" required>
+                    <option value="">-- Select --</option>
+                    @foreach($availableWorkers as $worker)
+                        <option value="{{ $worker->id }}">{{ $worker->name }} ({{ str_replace('_', ' ', $worker->role) }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Date</label>
+                <input type="date" name="date" class="form-control" value="{{ $job->scheduled_date->format('Y-m-d') }}" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Start</label>
+                <input type="time" name="start_time" class="form-control">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">Hours</label>
+                <input type="number" step="0.5" min="0" name="hours" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Pay rate ($/hr)</label>
+                <input type="number" step="0.01" min="0" name="pay_rate" class="form-control">
+            </div>
+            <div class="col-md-1 d-flex align-items-center">
+                <div class="form-check">
+                    <input type="checkbox" name="notify_sms" value="1" class="form-check-input" id="notifySms">
+                    <label class="form-check-label" for="notifySms" style="font-size:12px;">SMS</label>
+                </div>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-gold w-100">Assign</button>
+            </div>
+        </form>
+        @if($availableWorkers->isEmpty())
+            <p class="text-muted mt-2 mb-0" style="font-size:13px;">No active workers are marked available on this job's weekday.</p>
+        @endif
+    </div>
+</div>
+@endif
+
 @endsection

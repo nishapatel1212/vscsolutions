@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidatesLeadWebhookKey;
 use App\Services\LeadIntakeService;
 use Illuminate\Http\Request;
 
@@ -15,6 +16,8 @@ use Illuminate\Http\Request;
  */
 class LeadWebhookController extends Controller
 {
+    use ValidatesLeadWebhookKey;
+
     public function __construct(private readonly LeadIntakeService $intake)
     {
     }
@@ -63,13 +66,5 @@ class LeadWebhookController extends Controller
             'lead_id' => $result['lead']->id,
             'duplicate' => $result['duplicate'],
         ], $result['duplicate'] ? 200 : 201);
-    }
-
-    private function hasValidApiKey(Request $request): bool
-    {
-        $expected = (string) config('services.lead_webhook.key');
-        $provided = (string) $request->header('X-Lead-Api-Key', '');
-
-        return $expected !== '' && hash_equals($expected, $provided);
     }
 }

@@ -79,6 +79,17 @@
         </a>
         @endcan
 
+        @can('view-workers')
+        <a href="{{ url('workers') }}" class="sidebar-item {{ request()->is('workers*') ? 'active' : '' }}">
+            <i class="fas fa-user-hard-hat"></i>
+            <span>Workers</span>
+            @php($pendingWorkerCount = \App\Models\Worker::where('status', 'applicant')->count())
+            @if($pendingWorkerCount > 0)
+                <span class="sidebar-badge">{{ $pendingWorkerCount }}</span>
+            @endif
+        </a>
+        @endcan
+
 
         @can('manage-email-templates')
         <a href="{{ url('email-templates') }}" class="sidebar-item {{ request()->is('email-templates*') ? 'active' : '' }}">

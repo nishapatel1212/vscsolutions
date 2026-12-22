@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendSmsJob;
 use App\Models\Customer;
 use App\Models\Quote;
 use App\Models\ServiceJob;
+use App\Models\Worker;
 use App\Services\Notifications\WorkflowEngine;
 use Illuminate\Http\Request;
 
@@ -52,11 +54,20 @@ class ServiceJobController extends Controller
 
     public function edit($id)
     {
-        $job = ServiceJob::findOrFail($id);
+        $job = ServiceJob::with('workers')->findOrFail($id);
         $customers = Customer::orderBy('name')->get();
         $quotes = Quote::where('type', '!=', 'invoice')->latest()->get();
 
-        return view('admin_panel.jobs.edit', compact('job', 'customers', 'quotes'));
+        $weekday = strtolower($job->scheduled_date->format('D')); // mon, tue, ...
+        $availableWorkers = Worker::where('status', 'active')
+            ->where(function ($q) use ($weekday) {
+                $q->whereNull('days_available')
+                    ->orWhereJsonContains('days_available', $weekday);
+            })
+            ->orderBy('name')
+            ->get();
+
+        return view('admin_panel.jobs.edit', compact('job', 'customers', 'quotes', 'availableWorkers'));
     }
 
     public function update(Request $request, $id)
@@ -131,6 +142,55 @@ class ServiceJobController extends Controller
         });
 
         return response()->json($events);
+    }
+
+    /**
+     * Only active workers available on the job's scheduled weekday are
+     * offered — see edit.blade.php's picker.
+     */
+    public function assignWorker(Request $request, $id)
+    {
+        $job = ServiceJob::findOrFail($id);
+
+        $validated = $request->validate([
+            'worker_id' => 'required|exists:workers,id',
+            'date' => 'required|date',
+            'start_time' => 'nullable|date_format:H:i',
+            'hours' => 'nullable|numeric|min:0|max:24',
+            'pay_rate' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:1000',
+            'notify_sms' => 'nullable|boolean',
+        ]);
+
+        $worker = Worker::where('status', 'active')->findOrFail($validated['worker_id']);
+
+        $job->workers()->syncWithoutDetaching([
+            $worker->id => [
+                'date' => $validated['date'],
+                'start_time' => $validated['start_time'] ?? null,
+                'hours' => $validated['hours'] ?? null,
+                'pay_rate' => $validated['pay_rate'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+            ],
+        ]);
+
+        if ($request->boolean('notify_sms') && $worker->phone) {
+            $message = "Job: {$job->title}. Date: {$validated['date']}"
+                . (!empty($validated['start_time']) ? " at {$validated['start_time']}" : '')
+                . ($job->customer ? ". Site: {$job->customer->name}" : '');
+
+            SendSmsJob::dispatch($worker->phone, $message);
+        }
+
+        return back()->with('success', "{$worker->name} assigned to this job.");
+    }
+
+    public function unassignWorker($id, $workerId)
+    {
+        $job = ServiceJob::findOrFail($id);
+        $job->workers()->detach($workerId);
+
+        return back()->with('success', 'Worker removed from this job.');
     }
 
     public function reschedule(Request $request, $id)

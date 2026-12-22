@@ -19,6 +19,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('notifications:send-due')->everyFifteenMinutes();
         $schedule->command('workflows:process-due')->everyFifteenMinutes();
 
+        $schedule->command('workers:expiry-check')->daily();
+
         $schedule->command('backup:run --only-db')->dailyAt('02:00');
         $schedule->command('backup:clean')->dailyAt('02:30');
     }

@@ -387,6 +387,45 @@ other lead-intake path. Throttled to 30/min per IP (`lead-webhook` rate
 limiter) — this is server-to-server traffic from one sending host, so IP
 is a reasonable key here unlike the visitor-facing endpoints.
 
+## Server-to-server worker applicant webhook
+
+Same auth/throttle as the lead webhook above — reuses `LEAD_WEBHOOK_KEY`
+and the `X-Lead-Api-Key` header, nothing extra to set. Point the "work with
+us" / careers form plugin at `POST /api/workers/applicants`
+(`WorkerWebhookController`):
+
+```json
+{
+  "name": "Sam Sparky",
+  "phone": "0400 111 222",
+  "email": "sam@example.com",
+  "suburb": "Richmond",
+  "role": "electrician",
+  "licence_no": "EL123456",
+  "licence_expiry": "2027-06-30",
+  "white_card": true,
+  "white_card_no": "WC123456",
+  "employment_type": "casual",
+  "days_available": ["mon", "tue", "thu"],
+  "experience_years": 5,
+  "own_transport": true,
+  "notes": "Available immediately",
+  "cv_base64": "<base64-encoded file, pdf/doc/docx, ≤5MB>",
+  "cv_ext": "pdf",
+  "source": "careers_page",
+  "external_id": "indeed-submission-42"
+}
+```
+
+`name` is required; `role` is required (`electrician`/`apprentice`/
+`trade_assistant`); at least one of `phone`/`email` is required. Same
+idempotency (`external_id`) and 10-minute phone/email dedupe as the lead
+webhook. A CV, if attached, is decoded and saved to
+`storage/app/private/cvs/...` — never the public disk — and is only ever
+served back through the authenticated `/workers/{id}/cv` admin route.
+Applicants land in the admin Workers page (`/workers`, permission
+`view-workers`/`manage-workers`) for approval.
+
 ## Converting MyISAM tables to InnoDB
 
 Tables created before this was fixed were created as MyISAM (MySQL's

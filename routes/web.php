@@ -25,6 +25,7 @@ use App\Http\Controllers\ServiceJobController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SmsTemplateController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -145,6 +146,8 @@ Route::middleware(['auth:web'])->group(function () {
         Route::get('/{id}/edit', [ServiceJobController::class, 'edit'])->name('jobs.edit');
         Route::put('/{id}', [ServiceJobController::class, 'update'])->name('jobs.update');
         Route::delete('/{id}', [ServiceJobController::class, 'destroy'])->name('jobs.destroy');
+        Route::post('/{id}/assign-worker', [ServiceJobController::class, 'assignWorker'])->name('jobs.assignWorker');
+        Route::delete('/{id}/assign-worker/{worker}', [ServiceJobController::class, 'unassignWorker'])->name('jobs.unassignWorker');
     });
 
     Route::prefix('leads')->middleware('permission:manage-leads')->group(function () {
@@ -153,6 +156,19 @@ Route::middleware(['auth:web'])->group(function () {
         Route::post('/{id}/status', [LeadController::class, 'updateStatus'])->name('leads.updateStatus');
         Route::post('/{id}/convert', [LeadController::class, 'convert'])->name('leads.convert');
         Route::delete('/{id}', [LeadController::class, 'destroy'])->name('leads.destroy');
+    });
+
+    Route::prefix('workers')->middleware('permission:view-workers')->group(function () {
+        Route::get('/', [WorkerController::class, 'index'])->name('workers.index');
+        Route::get('/{id}', [WorkerController::class, 'show'])->name('workers.show');
+        Route::get('/{id}/cv', [WorkerController::class, 'downloadCv'])->name('workers.downloadCv');
+
+        Route::middleware('permission:manage-workers')->group(function () {
+            Route::post('/{id}/approve', [WorkerController::class, 'approve'])->name('workers.approve');
+            Route::post('/{id}/reject', [WorkerController::class, 'reject'])->name('workers.reject');
+            Route::put('/{id}', [WorkerController::class, 'update'])->name('workers.update');
+            Route::delete('/{id}', [WorkerController::class, 'destroy'])->name('workers.destroy');
+        });
     });
 
     Route::prefix('audit-logs')->middleware('permission:view-audit-logs')->group(function () {

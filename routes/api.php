@@ -4,6 +4,7 @@ use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadWebhookController;
 use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\StripeWebhookController;
+use App\Http\Controllers\WorkerWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,9 @@ Route::middleware('throttle:10,1')->post('/leads', [LeadController::class, 'stor
 // directly from the browser (e.g. WordPress MetForm's webhook action). No CORS
 // needed — authenticated by the X-Lead-Api-Key header instead (LeadWebhookController).
 Route::middleware('throttle:lead-webhook')->post('/leads/webhook', [LeadWebhookController::class, 'store']);
+
+// Server-to-server worker applicant intake — same auth/throttle shape as the lead webhook.
+Route::middleware('throttle:lead-webhook')->post('/workers/applicants', [WorkerWebhookController::class, 'store']);
 
 // Stripe webhook — verifies its own signature (see StripeWebhookController), stateless like the rest of this file (no CSRF).
 Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle']);
