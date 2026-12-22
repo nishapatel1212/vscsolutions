@@ -58,8 +58,9 @@ $(document).ready(function () {
             showAiAlert('success', `${data.items.length} item(s) added from AI suggestion.`);
             $('#jobDescInput').val('');
 
-        }).fail(function () {
-            showAiAlert('danger', 'Something went wrong generating the quote. Please try again.');
+        }).fail(function (xhr) {
+            let message = (xhr.responseJSON && xhr.responseJSON.error) || 'Something went wrong generating the quote. Please try again.';
+            showAiAlert('danger', message);
         }).always(function () {
             $btn.prop('disabled', false);
             $('#aiGenerateIcon').removeClass('fa-spinner fa-spin').addClass('fa-magic');

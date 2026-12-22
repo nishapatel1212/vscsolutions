@@ -97,6 +97,27 @@
         </div>
     </div>
 
+    <div class="col-md-6">
+        <div class="panel h-100">
+            <div class="p-4">
+                <h5 class="mb-3" style="color:var(--latin-navy-deep);">Job Classification</h5>
+                <p class="mb-1">
+                    shell_exec available:
+                    @if($shellExecAvailable)
+                        <span class="status-badge status-paid">Yes</span>
+                    @else
+                        <span class="status-badge status-overdue">No</span>
+                    @endif
+                </p>
+                <p class="mb-1">Python sidecar enabled: <strong>{{ $pythonSidecarEnabled ? 'Yes' : 'No' }}</strong></p>
+                <p class="mb-0">Active classifier: <strong>{{ $activeJobClassifier }}</strong></p>
+                <p class="text-muted mt-2 mb-0" style="font-size:13px;">
+                    When shell_exec is unavailable or the Python sidecar is disabled, leads are classified using the PHP keyword classifier (<code>job_type_keywords</code> table) instead of <code>job_classifier.py</code>. Classification failures never block lead creation.
+                </p>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 @endsection

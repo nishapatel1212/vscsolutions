@@ -6,6 +6,7 @@ use App\Models\Lead;
 use App\Models\Workflow;
 use App\Models\WorkflowRun;
 use App\Models\WorkflowStep;
+use App\Services\JobClassifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -161,5 +162,21 @@ class LeadWebhookTest extends TestCase
         $this->assertFalse($second['duplicate']);
         $this->assertNotSame($first['lead_id'], $second['lead_id']);
         $this->assertDatabaseCount('leads', 2);
+    }
+
+    public function test_lead_creation_survives_classification_being_unavailable(): void
+    {
+        $this->mock(JobClassifier::class, function ($mock) {
+            $mock->shouldReceive('classify')->andThrow(new \Error('Call to undefined function shell_exec()'));
+        });
+
+        $response = $this->post([
+            'name' => 'Jamie Visitor',
+            'phone' => '0400111222',
+            'message' => 'Need a switchboard upgrade.',
+        ])->assertStatus(201)->json();
+
+        $lead = Lead::findOrFail($response['lead_id']);
+        $this->assertNull($lead->job_type);
     }
 }

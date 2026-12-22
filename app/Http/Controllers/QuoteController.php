@@ -8,11 +8,13 @@ use App\Mail\QuoteSentEmail;
 use App\Models\Customer;
 use App\Models\Quote;
 use App\Services\Notifications\WorkflowEngine;
+use App\Services\Python\PythonSidecar;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class QuoteController extends Controller
 {
@@ -663,15 +665,37 @@ class QuoteController extends Controller
 
     public function aiDraft(Request $request)
     {
-        $jobDescription = escapeshellarg($request->job_description);
-        $scriptPath = config('latin.scripts_path') . '/quote_ai.py';
-        $pythonPath = config('latin.python_path');
+        if (!PythonSidecar::isAvailable()) {
+            return response()->json([
+                'error' => 'AI quote drafting isn\'t available on this server — add the items manually below.',
+            ], 503);
+        }
 
-        $output = shell_exec("\"$pythonPath\" \"$scriptPath\" $jobDescription");
+        try {
+            $jobDescription = escapeshellarg($request->job_description);
+            $scriptPath = config('latin.scripts_path') . '/quote_ai.py';
+            $pythonPath = config('latin.python_path');
 
-        $data = json_decode($output, true);
+            $output = shell_exec("\"$pythonPath\" \"$scriptPath\" $jobDescription");
 
-        return response()->json($data);
+            $data = json_decode((string) $output, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE || !$data) {
+                Log::error('AI quote draft: invalid JSON from Python script', ['raw_output' => $output]);
+
+                return response()->json([
+                    'error' => 'Could not draft a quote right now — add the items manually below.',
+                ], 503);
+            }
+
+            return response()->json($data);
+        } catch (\Throwable $e) {
+            Log::error('AI quote draft failed', ['error' => $e->getMessage()]);
+
+            return response()->json([
+                'error' => 'Could not draft a quote right now — add the items manually below.',
+            ], 503);
+        }
     }
 
     public function checkPrice(Request $request)
@@ -682,7 +706,14 @@ class QuoteController extends Controller
             'amount' => 'required|numeric',
         ]);
 
-        try {   
+        if (!PythonSidecar::isAvailable()) {
+            return response()->json([
+                'flagged' => false,
+                'note' => 'Pricing check unavailable on this server.',
+            ]);
+        }
+
+        try {
             $pythonPath = config('latin.python_path');
             $scriptPath = config('latin.scripts_path') . '/pricing_anomaly.py';
 
@@ -700,7 +731,7 @@ class QuoteController extends Controller
             $result = json_decode($output, true);
 
             if (json_last_error() !== JSON_ERROR_NONE || !$result) {
-                \Log::error('Pricing check: invalid JSON from Python script', [
+                Log::error('Pricing check: invalid JSON from Python script', [
                     'raw_output' => $output,
                     'command' => $command,
                 ]);
@@ -712,9 +743,9 @@ class QuoteController extends Controller
             }
 
             return response()->json($result);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
-            \Log::error('Pricing check failed', [
+            Log::error('Pricing check failed', [
                 'error' => $e->getMessage(),
                 'description' => $request->description,
                 'quantity' => $request->quantity,

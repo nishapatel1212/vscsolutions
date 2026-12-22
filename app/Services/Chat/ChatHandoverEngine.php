@@ -114,7 +114,9 @@ class ChatHandoverEngine
             'phone' => $conversation->phone,
             'message' => $transcript ?: '(no message)',
             'source' => 'website_live_chat',
-            'job_type' => $this->classifier->classify($transcript ?: ''),
+            // Same last-line-of-defense as LeadIntakeService::classifyOrNull()
+            // — classification failing must never cost the lead/handover.
+            'job_type' => $this->classifyOrNull($transcript ?: ''),
         ]);
 
         $conversation->update([
@@ -125,5 +127,18 @@ class ChatHandoverEngine
         $this->workflows->startAllFor('lead_created', $lead);
 
         return $lead;
+    }
+
+    private function classifyOrNull(string $transcript): ?string
+    {
+        try {
+            return $this->classifier->classify($transcript);
+        } catch (\Throwable $e) {
+            Log::warning('Chat handover job classification failed; saving lead unclassified', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 }

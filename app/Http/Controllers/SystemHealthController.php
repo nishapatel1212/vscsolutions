@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Console\Commands\SchedulerHeartbeat;
 use App\Providers\EventServiceProvider;
+use App\Services\JobClassifier;
+use App\Services\Python\PythonSidecar;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +42,10 @@ class SystemHealthController extends Controller
             'appEnv' => config('app.env'),
             'appDebug' => config('app.debug'),
             'debugMisconfigured' => $debugMisconfigured,
+            'shellExecAvailable' => function_exists('shell_exec')
+                && !in_array('shell_exec', array_map('trim', explode(',', (string) ini_get('disable_functions'))), true),
+            'pythonSidecarEnabled' => (bool) config('latin.use_python'),
+            'activeJobClassifier' => app(JobClassifier::class)->activeDriver(),
         ]);
     }
 }

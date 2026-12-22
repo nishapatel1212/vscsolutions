@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Lead;
 use App\Services\Notifications\WorkflowEngine;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Shared "a new inquiry came in" logic for every entry point that creates a
@@ -56,7 +57,11 @@ class LeadIntakeService
             'source' => $data['source'] ?? 'website',
             'source_url' => $data['source_url'] ?? null,
             'external_id' => $externalId,
-            'job_type' => $this->classifier->classify($data['message']),
+            // A lead must be saved even if classification itself blows up
+            // (e.g. shell_exec disabled on shared hosting) — JobClassifier
+            // already falls back internally, but this is the last line of
+            // defense: classification failing must never cost the lead.
+            'job_type' => $this->classifyOrNull($data['message']),
         ]);
 
         app(WorkflowEngine::class)->startAllFor('lead_created', $lead);
@@ -94,6 +99,19 @@ class LeadIntakeService
         }
 
         return null;
+    }
+
+    private function classifyOrNull(string $message): ?string
+    {
+        try {
+            return $this->classifier->classify($message);
+        } catch (\Throwable $e) {
+            Log::warning('Lead job classification failed; saving lead unclassified', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     private function appendMessage(string $existing, string $incoming): string
