@@ -36,18 +36,38 @@ class CompanyProfileController extends Controller
             'logo_path' => 'nullable|string|max:255',
             'logo_dark_path' => 'nullable|string|max:255',
             'favicon_path' => 'nullable|string|max:255',
+            'favicon_upload' => 'nullable|file|mimes:png,ico|max:1024',
             'marketing_daily_cap' => 'nullable|integer|min:1|max:10000',
             'marketing_footer_text' => 'nullable|string|max:2000',
         ]);
 
+        $data = $request->except('favicon_upload');
+
+        if ($request->hasFile('favicon_upload')) {
+            $data['favicon_path'] = $this->storeFaviconUpload($request->file('favicon_upload'));
+        }
+
         $company = CompanySetting::current();
 
         if ($company->exists) {
-            $company->update($request->all());
+            $company->update($data);
         } else {
-            CompanySetting::create($request->all());
+            CompanySetting::create($data);
         }
 
         return redirect()->route('settings.company-profile.edit')->with('success', 'Company profile updated successfully.');
+    }
+
+    /**
+     * Saved directly under public/images/logo/ — same convention as
+     * logo_path/logo_dark_path, which are plain public/ paths, not the
+     * storage/app/public symlink.
+     */
+    private function storeFaviconUpload($file): string
+    {
+        $filename = 'favicon-custom-' . time() . '.' . $file->getClientOriginalExtension();
+        $file->move(public_path('images/logo'), $filename);
+
+        return 'images/logo/' . $filename;
     }
 }

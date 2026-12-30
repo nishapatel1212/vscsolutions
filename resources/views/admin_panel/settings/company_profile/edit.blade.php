@@ -33,7 +33,7 @@
     </div>
 @endif
 
-<form action="{{ route('settings.company-profile.update') }}" method="POST">
+<form action="{{ route('settings.company-profile.update') }}" method="POST" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -152,11 +152,17 @@
                 <div class="col-md-4">
                     <label class="form-label">Favicon Path</label>
                     <input type="text" name="favicon_path" class="form-control" value="{{ old('favicon_path', $company->favicon_path) }}" placeholder="images/logo/favicon-32x32.png">
+                    <small class="text-muted">Leave blank to use this app's default favicon set below instead of a custom one.</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Or upload a custom favicon</label>
+                    <input type="file" name="favicon_upload" class="form-control" accept="image/png,image/x-icon,image/vnd.microsoft.icon">
+                    <small class="text-muted">PNG or ICO. Uploading here fills in the Favicon Path above for you.</small>
                 </div>
             </div>
             <small class="text-muted d-block mt-2">
                 <i class="fas fa-info-circle"></i>
-                Paths are relative to the <code>public/</code> folder. Upload the actual image files to that path on the server first, then point these fields at them.
+                Logo paths are relative to the <code>public/</code> folder — upload the actual image files to that path on the server first, then point these fields at them.
             </small>
         </div>
     </div>
