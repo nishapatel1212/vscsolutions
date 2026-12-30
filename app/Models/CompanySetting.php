@@ -34,6 +34,8 @@ class CompanySetting extends Model
         'chat_handover_minutes',
         'chat_alert_channel',
         'chat_session_hours',
+        'marketing_daily_cap',
+        'marketing_footer_text',
         'logo_path',
         'logo_dark_path',
         'favicon_path',
@@ -44,6 +46,7 @@ class CompanySetting extends Model
         'chat_hours' => 'array',
         'chat_handover_minutes' => 'integer',
         'chat_session_hours' => 'integer',
+        'marketing_daily_cap' => 'integer',
     ];
 
     const CACHE_KEY = 'company_settings.current';

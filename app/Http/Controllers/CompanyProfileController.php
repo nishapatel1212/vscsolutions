@@ -36,6 +36,8 @@ class CompanyProfileController extends Controller
             'logo_path' => 'nullable|string|max:255',
             'logo_dark_path' => 'nullable|string|max:255',
             'favicon_path' => 'nullable|string|max:255',
+            'marketing_daily_cap' => 'nullable|integer|min:1|max:10000',
+            'marketing_footer_text' => 'nullable|string|max:2000',
         ]);
 
         $company = CompanySetting::current();

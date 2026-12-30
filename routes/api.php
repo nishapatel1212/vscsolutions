@@ -5,6 +5,8 @@ use App\Http\Controllers\LeadWebhookController;
 use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\WorkerWebhookController;
+use App\Http\Controllers\MarketingSubscribeController;
+use App\Http\Controllers\MarketingWebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +35,10 @@ Route::middleware('throttle:lead-webhook')->post('/leads/webhook', [LeadWebhookC
 
 // Server-to-server worker applicant intake — same auth/throttle shape as the lead webhook.
 Route::middleware('throttle:lead-webhook')->post('/workers/applicants', [WorkerWebhookController::class, 'store']);
+
+// Email Marketing: server-to-server double opt-in subscribe + Brevo's event webhook.
+Route::middleware('throttle:lead-webhook')->post('/marketing/subscribe', [MarketingSubscribeController::class, 'store']);
+Route::post('/marketing/brevo-webhook/{secret}', [MarketingWebhookController::class, 'handle']);
 
 // Stripe webhook — verifies its own signature (see StripeWebhookController), stateless like the rest of this file (no CSRF).
 Route::post('/webhooks/stripe', [StripeWebhookController::class, 'handle']);

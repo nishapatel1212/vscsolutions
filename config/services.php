@@ -39,4 +39,15 @@ return [
         'key' => env('LEAD_WEBHOOK_KEY'),
     ],
 
+    // Email Marketing module (campaigns, subscribe/unsubscribe) — sends
+    // through Brevo's HTTP API rather than the app's own SMTP mailer, since
+    // Brevo's free plan quota/reputation is separate from transactional
+    // mail. See App\Services\Marketing\BrevoMailer.
+    'brevo' => [
+        'api_key' => env('BREVO_API_KEY'),
+        'from_address' => env('MAIL_MARKETING_FROM', 'info@latinelectrical.com.au'),
+        'from_name' => env('MAIL_MARKETING_NAME', 'Latin Electrical'),
+        'webhook_secret' => env('MARKETING_WEBHOOK_SECRET'),
+    ],
+
 ];

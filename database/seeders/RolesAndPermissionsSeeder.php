@@ -30,6 +30,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'manage-live-chat',
             'view-workers',
             'manage-workers',
+            'manage-marketing',
         ];
 
         foreach ($permissions as $permission) {

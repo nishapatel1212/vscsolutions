@@ -426,6 +426,46 @@ served back through the authenticated `/workers/{id}/cv` admin route.
 Applicants land in the admin Workers page (`/workers`, permission
 `view-workers`/`manage-workers`) for approval.
 
+## Email Marketing (Brevo)
+
+Bulk marketing campaigns send through [Brevo](https://app.brevo.com)'s
+transactional email API (free plan: 300/day) rather than this app's own
+SMTP mailer — see §19 in `project-overview.md` for the full design.
+
+**Setup**:
+
+1. Create a free Brevo account, verify the sender address
+   (`info@latinelectrical.com.au` or whatever `MAIL_MARKETING_FROM` is set
+   to) under Brevo's "Senders" settings.
+2. Generate an API key (Brevo > SMTP & API > API Keys) and set it as
+   `BREVO_API_KEY` in `.env`.
+3. Set `MAIL_MARKETING_FROM` / `MAIL_MARKETING_NAME` if different from the
+   defaults.
+4. Generate a long random value and set it as `MARKETING_WEBHOOK_SECRET`.
+5. In Brevo, go to **Transactional > Settings > Webhooks** and add a
+   webhook pointing at:
+
+   ```
+   https://<this-app-domain>/api/marketing/brevo-webhook/<MARKETING_WEBHOOK_SECRET>
+   ```
+
+   Subscribe it to: delivered, opened, click, hard bounce, soft bounce,
+   unsubscribed, spam/complaint events. The secret is a URL path segment
+   (not a header) because Brevo's free plan doesn't support custom webhook
+   headers.
+6. Run `php artisan migrate --force` for the new `marketing_contacts`,
+   `marketing_campaigns`, `marketing_sends` tables and the
+   `company_settings` additions, then `php artisan db:seed --class=RolesAndPermissionsSeeder`
+   for the new `manage-marketing` permission.
+7. Set **Settings > Company Profile > "Max marketing emails per day"**
+   (defaults to 250) and the footer disclaimer text if you want anything
+   beyond the auto ABN/phone/address line.
+
+A campaign's `marketing:process-campaigns` scheduled command (every 15
+minutes) sends up to the remaining daily cap and automatically continues
+the next day — nothing to run manually once a campaign is queued or
+scheduled.
+
 ## Converting MyISAM tables to InnoDB
 
 Tables created before this was fixed were created as MyISAM (MySQL's

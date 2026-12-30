@@ -91,6 +91,13 @@
         @endcan
 
 
+        @can('manage-marketing')
+        <a href="{{ url('marketing/contacts') }}" class="sidebar-item {{ request()->is('marketing*') ? 'active' : '' }}">
+            <i class="fas fa-paper-plane"></i>
+            <span>Marketing</span>
+        </a>
+        @endcan
+
         @can('manage-email-templates')
         <a href="{{ url('email-templates') }}" class="sidebar-item {{ request()->is('email-templates*') ? 'active' : '' }}">
             <i class="fas fa-envelope-open-text"></i>

@@ -13,6 +13,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\JobTypeKeywordController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\MarketingCampaignController;
+use App\Http\Controllers\MarketingContactController;
+use App\Http\Controllers\MarketingPublicController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PublicPaymentController;
@@ -171,6 +174,32 @@ Route::middleware(['auth:web'])->group(function () {
         });
     });
 
+    Route::prefix('marketing')->middleware('permission:manage-marketing')->group(function () {
+        Route::get('/contacts', [MarketingContactController::class, 'index'])->name('marketing.contacts.index');
+        Route::get('/contacts/create', [MarketingContactController::class, 'create'])->name('marketing.contacts.create');
+        Route::post('/contacts', [MarketingContactController::class, 'store'])->name('marketing.contacts.store');
+        Route::get('/contacts/{id}/edit', [MarketingContactController::class, 'edit'])->name('marketing.contacts.edit');
+        Route::put('/contacts/{id}', [MarketingContactController::class, 'update'])->name('marketing.contacts.update');
+        Route::delete('/contacts/{id}', [MarketingContactController::class, 'destroy'])->name('marketing.contacts.destroy');
+        Route::post('/contacts/import-crm', [MarketingContactController::class, 'importFromCrm'])->name('marketing.contacts.importFromCrm');
+        Route::get('/contacts/import-csv', [MarketingContactController::class, 'importCsvForm'])->name('marketing.contacts.importCsvForm');
+        Route::post('/contacts/import-csv/preview', [MarketingContactController::class, 'importCsvPreview'])->name('marketing.contacts.importCsvPreview');
+        Route::post('/contacts/import-csv', [MarketingContactController::class, 'importCsv'])->name('marketing.contacts.importCsv');
+
+        Route::get('/campaigns', [MarketingCampaignController::class, 'index'])->name('marketing.campaigns.index');
+        Route::get('/campaigns/create', [MarketingCampaignController::class, 'create'])->name('marketing.campaigns.create');
+        Route::post('/campaigns', [MarketingCampaignController::class, 'store'])->name('marketing.campaigns.store');
+        Route::get('/campaigns/{id}/edit', [MarketingCampaignController::class, 'edit'])->name('marketing.campaigns.edit');
+        Route::put('/campaigns/{id}', [MarketingCampaignController::class, 'update'])->name('marketing.campaigns.update');
+        Route::delete('/campaigns/{id}', [MarketingCampaignController::class, 'destroy'])->name('marketing.campaigns.destroy');
+        Route::post('/campaigns/{id}/send-test', [MarketingCampaignController::class, 'sendTest'])->name('marketing.campaigns.sendTest');
+        Route::post('/campaigns/{id}/send-now', [MarketingCampaignController::class, 'sendNow'])->name('marketing.campaigns.sendNow');
+        Route::post('/campaigns/{id}/schedule', [MarketingCampaignController::class, 'schedule'])->name('marketing.campaigns.schedule');
+        Route::post('/campaigns/{id}/pause', [MarketingCampaignController::class, 'pause'])->name('marketing.campaigns.pause');
+        Route::post('/campaigns/{id}/resume', [MarketingCampaignController::class, 'resume'])->name('marketing.campaigns.resume');
+        Route::get('/campaigns/{id}/report', [MarketingCampaignController::class, 'report'])->name('marketing.campaigns.report');
+    });
+
     Route::prefix('audit-logs')->middleware('permission:view-audit-logs')->group(function () {
         Route::get('/', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
@@ -270,6 +299,11 @@ Route::middleware(['auth:web'])->group(function () {
 // checked inside the controller (not the 'signed' middleware) so an expired
 // link can show a friendly page instead of a raw 403 (see PublicPaymentController).
 Route::get('/pay/{invoice}', [PublicPaymentController::class, 'show'])->name('pay.show');
+
+// Marketing email footer links — found by an unguessable per-contact token,
+// no login.
+Route::get('/subscribe/confirm/{token}', [MarketingPublicController::class, 'confirm'])->name('marketing.confirm');
+Route::get('/unsubscribe/{token}', [MarketingPublicController::class, 'unsubscribe'])->name('marketing.unsubscribe');
 
 require __DIR__ . '/auth.php';
 require __DIR__ . '/portal.php';

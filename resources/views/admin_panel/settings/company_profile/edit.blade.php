@@ -161,6 +161,22 @@
         </div>
     </div>
 
+    <div class="panel mb-4">
+        <div class="panel-header"><h5>Email Marketing</h5></div>
+        <div class="p-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Max marketing emails per day</label>
+                    <input type="number" min="1" name="marketing_daily_cap" class="form-control" value="{{ old('marketing_daily_cap', $company->marketing_daily_cap ?? 250) }}">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Footer disclaimer (appended under ABN/phone/address on every marketing email)</label>
+                    <textarea name="marketing_footer_text" class="form-control" rows="2">{{ old('marketing_footer_text', $company->marketing_footer_text) }}</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="text-center mb-5">
         <button type="submit" class="btn btn-gold btn-lg">
             <i class="fas fa-save"></i> Save Company Profile
