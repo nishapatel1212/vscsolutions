@@ -15,38 +15,31 @@
     <div class="alert-soft alert-success mb-3">{{ session('success') }}</div>
 @endif
 
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div>
-        <a href="{{ route('marketing.campaigns.index') }}" class="btn btn-outline-secondary btn-sm">Campaigns</a>
-    </div>
-    <div class="d-flex gap-2">
-        <form action="{{ route('marketing.contacts.importFromCrm') }}" method="POST">
-            @csrf
-            <div class="input-group input-group-sm">
-                <select name="from" class="form-control">
-                    <option value="customers">Customers</option>
-                    <option value="leads">Leads</option>
-                </select>
-                <button type="submit" class="btn btn-outline-secondary">Import from CRM</button>
-            </div>
-        </form>
-        <a href="{{ route('marketing.contacts.importCsvForm') }}" class="btn btn-outline-secondary btn-sm">Import CSV</a>
-        <a href="{{ route('marketing.contacts.create') }}" class="btn btn-gold btn-sm">+ Add Contact</a>
-    </div>
-</div>
-
 <div class="panel">
-    <div class="panel-header">
-        <form method="GET" class="d-flex gap-2 flex-wrap">
-            <select name="status" class="form-control form-control-sm" onchange="this.form.submit()">
+    <div class="panel-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <form method="GET" class="d-flex align-items-center gap-2 flex-wrap">
+            <select name="status" class="form-control form-control-sm" style="width:auto;" onchange="this.form.submit()">
                 <option value="">All statuses</option>
                 @foreach(['subscribed', 'pending', 'unsubscribed', 'bounced', 'complained'] as $status)
                     <option value="{{ $status }}" {{ request('status') == $status ? 'selected' : '' }}>{{ ucfirst($status) }}</option>
                 @endforeach
             </select>
-            <input type="text" name="search" class="form-control form-control-sm" placeholder="Search" value="{{ request('search') }}">
+            <input type="text" name="search" class="form-control form-control-sm" style="width:auto;" placeholder="Search name/email/company" value="{{ request('search') }}">
             <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
         </form>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <form action="{{ route('marketing.contacts.importFromCrm') }}" method="POST" class="d-flex gap-2">
+                @csrf
+                <select name="from" class="form-control form-control-sm" style="width:auto;">
+                    <option value="customers">Customers</option>
+                    <option value="leads">Leads</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Import from CRM</button>
+            </form>
+            <a href="{{ route('marketing.contacts.importCsvForm') }}" class="btn btn-sm btn-outline-secondary">Import CSV</a>
+            <a href="{{ route('marketing.contacts.create') }}" class="btn btn-sm btn-gold">+ Add Contact</a>
+        </div>
     </div>
 
     <div class="table-responsive">
@@ -63,10 +56,10 @@
                         <td style="font-size:12px;">{{ str_replace('_', ' ', $contact->consent_type) }}</td>
                         <td>{{ implode(', ', $contact->tags ?? []) }}</td>
                         <td class="text-end">
-                            <a href="{{ route('marketing.contacts.edit', $contact->id) }}" class="btn-icon"><i class="fas fa-edit"></i></a>
+                            <a href="{{ route('marketing.contacts.edit', $contact->id) }}" class="btn-icon" title="Edit"><i class="fas fa-edit"></i></a>
                             <form action="{{ route('marketing.contacts.destroy', $contact->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this contact?');">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="btn-icon"><i class="fas fa-trash"></i></button>
+                                <button type="submit" class="btn-icon" title="Delete"><i class="fas fa-trash"></i></button>
                             </form>
                         </td>
                     </tr>

@@ -81,7 +81,7 @@
 
         @can('view-workers')
         <a href="{{ url('workers') }}" class="sidebar-item {{ request()->is('workers*') ? 'active' : '' }}">
-            <i class="fas fa-user-hard-hat"></i>
+            <i class="fas fa-user-gear"></i>
             <span>Workers</span>
             @php($pendingWorkerCount = \App\Models\Worker::where('status', 'applicant')->count())
             @if($pendingWorkerCount > 0)
@@ -90,11 +90,26 @@
         </a>
         @endcan
 
+        @can('view-audit-logs')
+        <a href="{{ url('audit-logs') }}" class="sidebar-item {{ request()->is('audit-logs*') ? 'active' : '' }}">
+            <i class="fas fa-history"></i>
+            <span>Audit Log</span>
+        </a>
+        @endcan
+
+        @canany(['manage-marketing', 'manage-email-templates', 'manage-sms-templates'])
+        <div class="sidebar-section-label">Marketing</div>
+        @endcanany
 
         @can('manage-marketing')
-        <a href="{{ url('marketing/contacts') }}" class="sidebar-item {{ request()->is('marketing*') ? 'active' : '' }}">
+        <a href="{{ url('marketing/contacts') }}" class="sidebar-item {{ request()->is('marketing/contacts*') ? 'active' : '' }}">
+            <i class="fas fa-address-book"></i>
+            <span>Contacts</span>
+        </a>
+
+        <a href="{{ url('marketing/campaigns') }}" class="sidebar-item {{ request()->is('marketing/campaigns*') ? 'active' : '' }}">
             <i class="fas fa-paper-plane"></i>
-            <span>Marketing</span>
+            <span>Campaigns</span>
         </a>
         @endcan
 
@@ -109,13 +124,6 @@
         <a href="{{ url('sms-templates') }}" class="sidebar-item {{ request()->is('sms-templates*') ? 'active' : '' }}">
             <i class="fas fa-comment-sms"></i>
             <span>SMS Templates</span>
-        </a>
-        @endcan
-
-        @can('view-audit-logs')
-        <a href="{{ url('audit-logs') }}" class="sidebar-item {{ request()->is('audit-logs*') ? 'active' : '' }}">
-            <i class="fas fa-history"></i>
-            <span>Audit Log</span>
         </a>
         @endcan
 

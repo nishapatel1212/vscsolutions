@@ -192,6 +192,7 @@ Route::middleware(['auth:web'])->group(function () {
         Route::get('/campaigns/{id}/edit', [MarketingCampaignController::class, 'edit'])->name('marketing.campaigns.edit');
         Route::put('/campaigns/{id}', [MarketingCampaignController::class, 'update'])->name('marketing.campaigns.update');
         Route::delete('/campaigns/{id}', [MarketingCampaignController::class, 'destroy'])->name('marketing.campaigns.destroy');
+        Route::post('/campaigns/{id}/duplicate', [MarketingCampaignController::class, 'duplicate'])->name('marketing.campaigns.duplicate');
         Route::post('/campaigns/{id}/send-test', [MarketingCampaignController::class, 'sendTest'])->name('marketing.campaigns.sendTest');
         Route::post('/campaigns/{id}/send-now', [MarketingCampaignController::class, 'sendNow'])->name('marketing.campaigns.sendNow');
         Route::post('/campaigns/{id}/schedule', [MarketingCampaignController::class, 'schedule'])->name('marketing.campaigns.schedule');

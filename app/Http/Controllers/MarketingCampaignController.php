@@ -55,9 +55,29 @@ class MarketingCampaignController extends Controller
 
     public function destroy($id)
     {
-        MarketingCampaign::findOrFail($id)->delete();
+        $campaign = MarketingCampaign::findOrFail($id);
+
+        if ($campaign->status !== 'draft') {
+            return back()->with('error', 'Only a draft campaign can be deleted — pause it first if it has already started sending.');
+        }
+
+        $campaign->delete();
 
         return redirect()->route('marketing.campaigns.index')->with('success', 'Campaign deleted.');
+    }
+
+    public function duplicate($id)
+    {
+        $campaign = MarketingCampaign::findOrFail($id);
+
+        $copy = MarketingCampaign::create([
+            'name' => $campaign->name . ' (copy)',
+            'email_template_id' => $campaign->email_template_id,
+            'segment_filter' => $campaign->segment_filter,
+            'status' => 'draft',
+        ]);
+
+        return redirect()->route('marketing.campaigns.edit', $copy->id)->with('success', 'Campaign duplicated.');
     }
 
     private function validatedCampaign(Request $request): array
