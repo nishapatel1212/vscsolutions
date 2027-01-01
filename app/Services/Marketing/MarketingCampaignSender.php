@@ -138,11 +138,10 @@ class MarketingCampaignSender
 
     private function renderMergeTags(string $text, MarketingContact $contact): string
     {
-        return str_replace(
-            ['{{first_name}}', '{{company_name}}'],
-            [$contact->first_name ?: 'there', $contact->company_name ?: ''],
-            $text
-        );
+        return MergeTagRenderer::render($text, [
+            'first_name' => $contact->first_name ?: 'there',
+            'company_name' => $contact->company_name ?: '',
+        ]);
     }
 
     private function markFinishedCampaigns(): void

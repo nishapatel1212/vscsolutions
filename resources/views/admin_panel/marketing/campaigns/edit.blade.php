@@ -69,8 +69,8 @@
             <div class="panel">
                 <div class="panel-header"><h5>Preview</h5></div>
                 <div class="p-4">
-                    <p><strong>Subject:</strong> {{ str_replace(['{{first_name}}', '{{company_name}}'], ['Jamie', 'Acme Co'], $campaign->emailTemplate->subject) }}</p>
-                    <div class="border rounded p-3" style="font-size:13px;">{!! str_replace(['{{first_name}}', '{{company_name}}'], ['Jamie', 'Acme Co'], $campaign->emailTemplate->body) !!}</div>
+                    <p><strong>Subject:</strong> {{ $previewSubject }}</p>
+                    <div class="border rounded p-3" style="font-size:13px;">{!! $previewBody !!}</div>
                 </div>
             </div>
         @endif

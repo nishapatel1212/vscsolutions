@@ -7,6 +7,7 @@ use App\Models\MarketingCampaign;
 use App\Models\MarketingContact;
 use App\Services\Marketing\BrevoMailer;
 use App\Services\Marketing\MarketingCampaignSender;
+use App\Services\Marketing\MergeTagRenderer;
 use Illuminate\Http\Request;
 
 class MarketingCampaignController extends Controller
@@ -42,7 +43,14 @@ class MarketingCampaignController extends Controller
         $tags = $this->allTags();
         $matchingCount = app(MarketingCampaignSender::class)->matchingContacts($campaign)->count();
 
-        return view('admin_panel.marketing.campaigns.edit', compact('campaign', 'templates', 'tags', 'matchingCount'));
+        $previewSubject = $previewBody = null;
+        if ($campaign->emailTemplate) {
+            $previewVars = ['first_name' => 'Jamie', 'company_name' => 'Acme Co'];
+            $previewSubject = MergeTagRenderer::render($campaign->emailTemplate->subject, $previewVars);
+            $previewBody = MergeTagRenderer::render($campaign->emailTemplate->body, $previewVars);
+        }
+
+        return view('admin_panel.marketing.campaigns.edit', compact('campaign', 'templates', 'tags', 'matchingCount', 'previewSubject', 'previewBody'));
     }
 
     public function update(Request $request, $id)
@@ -105,8 +113,9 @@ class MarketingCampaignController extends Controller
             return back()->with('error', 'Pick an email template first.');
         }
 
-        $subject = '[TEST] ' . str_replace(['{{first_name}}', '{{company_name}}'], ['Test', 'Test Co'], $campaign->emailTemplate->subject);
-        $body = str_replace(['{{first_name}}', '{{company_name}}'], ['Test', 'Test Co'], $campaign->emailTemplate->body);
+        $previewVars = ['first_name' => 'Test', 'company_name' => 'Test Co'];
+        $subject = '[TEST] ' . MergeTagRenderer::render($campaign->emailTemplate->subject, $previewVars);
+        $body = MergeTagRenderer::render($campaign->emailTemplate->body, $previewVars);
 
         $result = $mailer->send($request->email, 'Test', $subject, $body);
 

@@ -12,7 +12,12 @@
 @if($contact)
     <div class="alert-soft alert-success text-center">
         <i class="fas fa-check-circle"></i>
-        You're subscribed! Thanks for confirming, {{ $contact->first_name ?: 'there' }}.
+        You're subscribed!
+        @if($contact->first_name)
+            Thanks for confirming, {{ $contact->first_name }}.
+        @else
+            Thanks for confirming!
+        @endif
     </div>
 @else
     <div class="alert-soft alert-danger text-center">
