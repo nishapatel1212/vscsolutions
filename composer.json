@@ -15,6 +15,7 @@
         "spatie/laravel-backup": "^8.8",
         "spatie/laravel-permission": "^6.25",
         "stripe/stripe-php": "^22.1",
+        "tijsverkoyen/css-to-inline-styles": "^2.4",
         "yajra/laravel-datatables-oracle": "^10.11"
     },
     "require-dev": {

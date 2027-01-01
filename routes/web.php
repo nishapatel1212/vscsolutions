@@ -233,6 +233,9 @@ Route::middleware(['auth:web'])->group(function () {
         Route::get('/{id}/send', [EmailTemplateController::class, 'showSend'])->name('email-templates.showSend');
         Route::post('/{id}/send', [EmailTemplateController::class, 'send'])->name('email-templates.send');
         Route::get('/{id}/log', [EmailTemplateController::class, 'sendLog'])->name('email-templates.log');
+        Route::post('/upload-image', [EmailTemplateController::class, 'uploadImage'])->name('email-templates.uploadImage');
+        Route::post('/preview', [EmailTemplateController::class, 'preview'])->name('email-templates.preview');
+        Route::post('/send-test', [EmailTemplateController::class, 'sendTest'])->name('email-templates.sendTest');
     });
 
     Route::prefix('sms-templates')->middleware('permission:manage-sms-templates')->group(function () {

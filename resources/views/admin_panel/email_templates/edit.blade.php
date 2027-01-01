@@ -46,11 +46,12 @@
 
             <div class="row g-3 mt-1">
                 <div class="col-12">
-                    <label class="form-label">Body (HTML) <span class="text-danger">*</span></label>
-                    <textarea name="body" class="form-control @error('body') is-invalid @enderror" rows="12">{{ old('body', $template->body) }}</textarea>
+                    <label class="form-label">Body <span class="text-danger">*</span></label>
+                    <textarea name="body" id="templateBody" class="form-control @error('body') is-invalid @enderror" rows="12">{{ old('body', $template->body) }}</textarea>
                     <small class="text-muted">
                         <i class="fas fa-info-circle"></i>
-                        Use <code>@{{name}}</code> anywhere to insert the customer's name. Basic HTML tags (p, strong, a, br) are supported.
+                        Insert a field from the "Insert field" toolbar button, or type it directly: @{{first_name}}, @{{company_name}}, @{{email}}, @{{unsubscribe_url}}.
+                        @{{name}} still works too (same as @{{first_name}}). If a contact has no first name, @{{first_name}} shows "there".
                     </small>
                     @error('body') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
@@ -59,6 +60,8 @@
     </div>
 
     <div class="text-center mb-5">
+        <button type="button" class="btn btn-outline-secondary btn-lg" id="previewBtn"><i class="fas fa-eye"></i> Preview</button>
+        <button type="button" class="btn btn-outline-secondary btn-lg" id="sendTestBtn"><i class="fas fa-paper-plane"></i> Send test email</button>
         <button type="submit" class="btn btn-gold btn-lg">
             <i class="fas fa-save"></i> Save Template
         </button>
@@ -66,4 +69,17 @@
     </div>
 </form>
 
+@include('admin_panel.email_templates._editor-modals')
+
 @endsection
+
+@push('scripts')
+<script src="{{ asset('vendor/tinymce/tinymce.min.js') }}"></script>
+<script>
+    window.emailTemplatePresets = {};
+    window.emailTemplateUploadImageUrl = "{{ route('email-templates.uploadImage') }}";
+    window.emailTemplatePreviewUrl = "{{ route('email-templates.preview') }}";
+    window.emailTemplateSendTestUrl = "{{ route('email-templates.sendTest') }}";
+</script>
+<script src="{{ asset('js/pages/email-template-editor.js') }}"></script>
+@endpush

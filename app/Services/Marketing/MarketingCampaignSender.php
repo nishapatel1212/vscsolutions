@@ -23,6 +23,7 @@ class MarketingCampaignSender
     public function __construct(
         private readonly BrevoMailer $mailer,
         private readonly MarketingFooter $footer,
+        private readonly EmailHtmlWrapper $wrapper,
     ) {
     }
 
@@ -113,7 +114,8 @@ class MarketingCampaignSender
         }
 
         $subject = $this->renderMergeTags($template->subject, $contact);
-        $body = $this->renderMergeTags($template->body, $contact) . $this->footer->render($contact);
+        $inner = $this->renderMergeTags($template->body, $contact) . $this->footer->render($contact);
+        $body = $this->wrapper->wrap($inner);
 
         $result = $this->mailer->send(
             $contact->email,
@@ -139,8 +141,10 @@ class MarketingCampaignSender
     private function renderMergeTags(string $text, MarketingContact $contact): string
     {
         return MergeTagRenderer::render($text, [
-            'first_name' => $contact->first_name ?: 'there',
+            'first_name' => $contact->first_name,
             'company_name' => $contact->company_name ?: '',
+            'email' => $contact->email,
+            'unsubscribe_url' => route('marketing.unsubscribe', $contact->unsubscribe_token),
         ]);
     }
 

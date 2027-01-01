@@ -6,6 +6,7 @@ use App\Models\EmailTemplate;
 use App\Models\MarketingCampaign;
 use App\Models\MarketingContact;
 use App\Services\Marketing\BrevoMailer;
+use App\Services\Marketing\EmailHtmlWrapper;
 use App\Services\Marketing\MarketingCampaignSender;
 use App\Services\Marketing\MergeTagRenderer;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class MarketingCampaignController extends Controller
 
         $previewSubject = $previewBody = null;
         if ($campaign->emailTemplate) {
-            $previewVars = ['first_name' => 'Jamie', 'company_name' => 'Acme Co'];
+            $previewVars = ['first_name' => 'Jamie', 'company_name' => 'Acme Co', 'email' => 'jamie@example.com', 'unsubscribe_url' => '#'];
             $previewSubject = MergeTagRenderer::render($campaign->emailTemplate->subject, $previewVars);
             $previewBody = MergeTagRenderer::render($campaign->emailTemplate->body, $previewVars);
         }
@@ -104,7 +105,7 @@ class MarketingCampaignController extends Controller
         ];
     }
 
-    public function sendTest(Request $request, $id, BrevoMailer $mailer)
+    public function sendTest(Request $request, $id, BrevoMailer $mailer, EmailHtmlWrapper $wrapper)
     {
         $campaign = MarketingCampaign::with('emailTemplate')->findOrFail($id);
         $request->validate(['email' => 'required|email']);
@@ -113,9 +114,9 @@ class MarketingCampaignController extends Controller
             return back()->with('error', 'Pick an email template first.');
         }
 
-        $previewVars = ['first_name' => 'Test', 'company_name' => 'Test Co'];
+        $previewVars = ['first_name' => 'Test', 'company_name' => 'Test Co', 'email' => $request->email, 'unsubscribe_url' => '#'];
         $subject = '[TEST] ' . MergeTagRenderer::render($campaign->emailTemplate->subject, $previewVars);
-        $body = MergeTagRenderer::render($campaign->emailTemplate->body, $previewVars);
+        $body = $wrapper->wrap(MergeTagRenderer::render($campaign->emailTemplate->body, $previewVars));
 
         $result = $mailer->send($request->email, 'Test', $subject, $body);
 
