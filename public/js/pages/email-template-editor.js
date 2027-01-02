@@ -10,7 +10,8 @@
 
     tinymce.init({
         selector: '#templateBody',
-        base_url: '/vendor/tinymce',
+        license_key: 'gpl',
+        base_url: window.emailTemplateTinymceBaseUrl,
         suffix: '.min',
         height: 500,
         menubar: false,

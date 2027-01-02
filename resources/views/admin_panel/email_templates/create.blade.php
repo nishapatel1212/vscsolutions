@@ -105,6 +105,7 @@
 @push('scripts')
 <script src="{{ asset('vendor/tinymce/tinymce.min.js') }}"></script>
 <script>
+    window.emailTemplateTinymceBaseUrl = "{{ asset('vendor/tinymce') }}";
     window.emailTemplatePresets = @json($presets);
     window.emailTemplateUploadImageUrl = "{{ route('email-templates.uploadImage') }}";
     window.emailTemplatePreviewUrl = "{{ route('email-templates.preview') }}";
