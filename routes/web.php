@@ -309,5 +309,16 @@ Route::get('/pay/{invoice}', [PublicPaymentController::class, 'show'])->name('pa
 Route::get('/subscribe/confirm/{token}', [MarketingPublicController::class, 'confirm'])->name('marketing.confirm');
 Route::get('/unsubscribe/{token}', [MarketingPublicController::class, 'unsubscribe'])->name('marketing.unsubscribe');
 
+// Fallback for hosts where `php artisan storage:link` fails because the
+// symlink() function is disabled (common on shared hosting) — only ever
+// reached when public/storage isn't a real symlink, since that file would
+// otherwise be served directly by .htaccess before hitting this route.
+Route::get('/storage/{path}', function (string $path) {
+    $base = storage_path('app/public');
+    $fullPath = realpath($base . '/' . $path);
+    abort_unless($fullPath && str_starts_with($fullPath, realpath($base)) && is_file($fullPath), 404);
+    return response()->file($fullPath);
+})->where('path', '.*')->name('storage.fallback');
+
 require __DIR__ . '/auth.php';
 require __DIR__ . '/portal.php';
